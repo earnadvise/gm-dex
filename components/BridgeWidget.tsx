@@ -10,6 +10,9 @@ export default function BridgeWidget() {
   const config = useMemo<WidgetConfig>(() => {
     return {
       integrator: process.env.NEXT_PUBLIC_LIFI_INTEGRATOR || "GMDEXAI",
+      // The app's own wallet setup only knows Base, so switching to another chain fails with
+      // "Chain not configured". The bridge manages its own wallet connection with every chain.
+      walletConfig: { forceInternalWalletManagement: true },
       variant: "compact",
       appearance: "dark",
       // Default route: Ethereum to Base. Users can flip direction or pick any chain in the widget.
