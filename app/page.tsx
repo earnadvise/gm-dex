@@ -20,6 +20,11 @@ const BridgeWidget = dynamic(() => import("@/components/BridgeWidget"), {
   ),
 });
 import { useTokenPrices } from "@/lib/useTokenPrices";
+import { usePoolStats, formatUsd, formatShare } from "@/lib/usePoolStats";
+import { usePortfolio } from "@/lib/usePortfolio";
+import { useTxHistory } from "@/lib/useTxHistory";
+import { SwapDetails } from "@/components/SwapDetails";
+import { TxHistory } from "@/components/TxHistory";
 import {
   ArrowRightLeft,
   ArrowRight,
@@ -940,7 +945,9 @@ export default function Home() {
   const path = activeRouterType === "GRANT" ? pathDirect : bestAeroPath;
   const isQuoteLoading = isQuoteLoadingUni || isQuoteLoadingAeroDirect || isQuoteLoadingV3_500;
 
-  const { prices: livePrices, fetchCustomTokenPrice } = useTokenPrices();
+  const { prices: livePrices, isLive: pricesAreLive, fetchCustomTokenPrice } = useTokenPrices();
+  const { records: txRecords, addRecord: addTxRecord, clear: clearTxRecords } = useTxHistory(address);
+  const portfolio = usePortfolio(isConnected ? address : undefined, allTokens, balanceData?.formatted, livePrices, pricesAreLive);
 
   // Auto-fetch real-time USD price from DexScreener for any imported/custom token
   useEffect(() => {
@@ -976,6 +983,29 @@ export default function Home() {
   const finalOutWei = outWei > 0n ? outWei : getEstimatedQuote();
   const rawDisplayOut = finalOutWei > 0n ? fmtAmt(finalOutWei, outputToken.decimals) : "";
   const displayOut = rawDisplayOut ? parseFloat(rawDisplayOut).toFixed(6).replace(/\.?0+$/, "") : "";
+
+  // Cost breakdown shown under the swap card. Display only: it never feeds the transaction.
+  const detailSlippage = customSlippage && !isNaN(Number(customSlippage)) ? Number(customSlippage) : slippage;
+  const hasOnchainQuote = outWei > 0n;
+  const fmtNum = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : Number(n.toPrecision(6)).toString());
+  const livePriceOf = (t: { address: string; symbol: string }): number | undefined => {
+    if (!pricesAreLive) return undefined;
+    const sym = t.symbol.toUpperCase();
+    return (t.address && livePrices[t.address.toLowerCase()]) || livePrices[sym] || livePrices[sym === "WETH" ? "ETH" : sym] || undefined;
+  };
+  const inAmtNum = amountWei > 0n ? Number(fmtAmt(amountWei, inputToken.decimals)) : 0;
+  const outAmtNum = finalOutWei > 0n ? Number(fmtAmt(finalOutWei, outputToken.decimals)) : 0;
+  const detailInPrice = livePriceOf(inputToken);
+  const detailOutPrice = livePriceOf(outputToken);
+  const marketOutNum = detailInPrice && detailOutPrice ? (inAmtNum * detailInPrice) / detailOutPrice : 0;
+  const belowMarketPct = marketOutNum > 0 && outAmtNum > 0 ? ((marketOutNum - outAmtNum) / marketOutNum) * 100 : null;
+  const detailMinBps = BigInt(Math.max(1, Math.floor((100 - detailSlippage) * 100)));
+  const minReceivedLabel = hasOnchainQuote
+    ? `${fmtNum(Number(fmtAmt((outWei * detailMinBps) / 10000n, outputToken.decimals)))} ${outputToken.symbol}`
+    : null;
+  const rateLabel = inAmtNum > 0 && outAmtNum > 0 ? `1 ${inputToken.symbol} = ${fmtNum(outAmtNum / inAmtNum)} ${outputToken.symbol}` : null;
+  const routeLabel = activeRouterType === "GRANT" ? "GMDEX Router" : activeRouterType === "UNIV3" ? "Uniswap V3" : "Aerodrome V2";
+  const protocolFeeLabel = activeRouterType === "GRANT" ? "0.1%" : "None";
 
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
     address: inputToken.address as `0x${string}`,
@@ -1029,6 +1059,12 @@ export default function Home() {
 
       if (outWei === 0n && finalOutWei === 0n) {
         setError("Unable to find on-chain liquidity for this pair on Base. Please try another pair.");
+        return;
+      }
+
+      // Never send a swap that is only backed by a market-price estimate.
+      if (outWei === 0n) {
+        setError("No onchain quote was found for this pair, so the swap was not sent.");
         return;
       }
 
@@ -1157,6 +1193,7 @@ export default function Home() {
       });
 
       setTxHash(tx);
+      addTxRecord({ hash: tx, kind: "Swap", summary: `${amount} ${inputToken.symbol} to ${outputToken.symbol}` });
       setAmount("");
     } catch (e: any) {
       setError(e?.shortMessage || e?.message || "Swap failed.");
@@ -1340,6 +1377,16 @@ export default function Home() {
 
   const lpPositionsCount = [lpBalUsdcEurc, lpBalEthUsdc, lpBalEthEurc].filter(b => b !== undefined && (b as bigint) > 0n).length;
 
+  const { stats: poolStats, totalTvlUsd } = usePoolStats(
+    [
+      { id: "usdc-eurc", address: poolAddrUsdcEurc as string | undefined },
+      { id: "eth-usdc", address: poolAddrEthUsdc as string | undefined },
+      { id: "eth-eurc", address: poolAddrEthEurc as string | undefined },
+    ],
+    livePrices,
+    pricesAreLive
+  );
+
   const POOLS_LIST = [
     {
       id: "usdc-eurc",
@@ -1348,10 +1395,9 @@ export default function Home() {
       tokenB: eurcToken,
       isStable: true,
       type: "StableSwap",
-      tvl: "$9,105,683.46",
-      fees24h: "$182.11",
+      tvl: formatUsd(poolStats["usdc-eurc"]?.tvlUsd ?? null),
       userLpFormatted: lpBalUsdcEurc && (lpBalUsdcEurc as bigint) > 0n ? `${parseFloat(fmtAmt(lpBalUsdcEurc as bigint, 18)).toFixed(4)} LP` : "0.0000 LP",
-      userShareFormatted: lpBalUsdcEurc && (lpBalUsdcEurc as bigint) > 0n ? "< 0.01%" : "0.00%",
+      userShareFormatted: formatShare(lpBalUsdcEurc as bigint | undefined, poolStats["usdc-eurc"]?.totalSupply ?? null),
     },
     {
       id: "eth-usdc",
@@ -1360,10 +1406,9 @@ export default function Home() {
       tokenB: usdcToken,
       isStable: false,
       type: "Volatile vAMM",
-      tvl: "$4,250,110.00",
-      fees24h: "$512.40",
+      tvl: formatUsd(poolStats["eth-usdc"]?.tvlUsd ?? null),
       userLpFormatted: lpBalEthUsdc && (lpBalEthUsdc as bigint) > 0n ? `${parseFloat(fmtAmt(lpBalEthUsdc as bigint, 18)).toFixed(4)} LP` : "0.0000 LP",
-      userShareFormatted: lpBalEthUsdc && (lpBalEthUsdc as bigint) > 0n ? "< 0.01%" : "0.00%",
+      userShareFormatted: formatShare(lpBalEthUsdc as bigint | undefined, poolStats["eth-usdc"]?.totalSupply ?? null),
     },
     {
       id: "eth-eurc",
@@ -1372,12 +1417,16 @@ export default function Home() {
       tokenB: eurcToken,
       isStable: false,
       type: "Volatile vAMM",
-      tvl: "$1,820,400.00",
-      fees24h: "$120.50",
+      tvl: formatUsd(poolStats["eth-eurc"]?.tvlUsd ?? null),
       userLpFormatted: lpBalEthEurc && (lpBalEthEurc as bigint) > 0n ? `${parseFloat(fmtAmt(lpBalEthEurc as bigint, 18)).toFixed(4)} LP` : "0.0000 LP",
-      userShareFormatted: lpBalEthEurc && (lpBalEthEurc as bigint) > 0n ? "< 0.01%" : "0.00%",
+      userShareFormatted: formatShare(lpBalEthEurc as bigint | undefined, poolStats["eth-eurc"]?.totalSupply ?? null),
     },
   ];
+
+  const largestPool = POOLS_LIST.reduce<{ name: string; tvl: number } | null>((best, pool) => {
+    const v = poolStats[pool.id]?.tvlUsd;
+    return typeof v === "number" && (!best || v > best.tvl) ? { name: pool.name, tvl: v } : best;
+  }, null);
 
   // Query User LP Balance
   const { data: lpBalanceData, refetch: refetchLpBalance } = useReadContract({
@@ -1475,6 +1524,7 @@ export default function Home() {
       });
 
       setTxHash(tx);
+      addTxRecord({ hash: tx, kind: "Withdraw", summary: `${poolTokenA.symbol} / ${poolTokenB.symbol} liquidity` });
       setRemoveLpAmount("");
       const fastRefetch = () => {
         refetchLpBalance();
@@ -1594,6 +1644,7 @@ export default function Home() {
       });
 
       setTxHash(tx);
+      addTxRecord({ hash: tx, kind: "Liquidity", summary: `${poolTokenA.symbol} / ${poolTokenB.symbol} deposit` });
       setPoolAmountA("");
       setPoolAmountB("");
       const fastRefetch = () => {
@@ -1763,10 +1814,10 @@ export default function Home() {
                   <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <TrendingUp className="h-5 w-5" />
                   </div>
-                  <span className="text-xs font-semibold text-zinc-400">Total Value Locked</span>
+                  <span className="text-xs font-semibold text-zinc-400">Pool Liquidity</span>
                 </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">$1.24M+</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Deep Aerodrome V2 Liquidity</p>
+                <div className="text-2xl font-semibold tracking-tight text-white">{formatUsd(totalTvlUsd, { compact: true })}</div>
+                <p className="text-[11px] text-zinc-500 mt-1">Across the {POOLS_LIST.length} pools listed here</p>
               </div>
 
               <div className="card rounded-2xl p-5  group card-hover transition-all">
@@ -1776,8 +1827,8 @@ export default function Home() {
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Swap Execution Speed</span>
                 </div>
-                <div className="text-2xl font-semibold tracking-tight text-[#01C38E]">Sub-Second</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Base Mainnet L2 Finality</p>
+                <div className="text-2xl font-semibold tracking-tight text-[#01C38E]">~2 Seconds</div>
+                <p className="text-[11px] text-zinc-500 mt-1">Base block time</p>
               </div>
 
               <div className="card rounded-2xl p-5  group card-hover transition-all">
@@ -1812,7 +1863,7 @@ export default function Home() {
                   </div>
                   <h3 className="text-xl font-semibold text-white mb-2">Token Swaps</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                    Trade ETH, USDC, EURC, and WETH with zero slippage loss. Direct routing through verified fee smart contract with 0.1% treasury collection.
+                    Trade ETH, USDC, EURC, and WETH with onchain quotes and slippage protection. Direct routing through verified fee smart contract with 0.1% treasury collection.
                   </p>
                 </div>
                 <button
@@ -1875,7 +1926,7 @@ export default function Home() {
                 Best Execution & Deep Liquidity
               </h2>
               <p className="text-zinc-400 text-sm sm:text-base mt-1">
-                Smart routing via Aerodrome V2, Uniswap V3 & GMDEX with minimal slippage. Swap any token on Base instantly.
+                Compares onchain quotes from Aerodrome V2, Uniswap V3 and GMDEX, then routes your swap to the best one.
               </p>
             </div>
 
@@ -1889,7 +1940,7 @@ export default function Home() {
                     <Zap className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white text-base">Sub-Second Speed</h3>
+                    <h3 className="font-semibold text-white text-base">Fast Confirmations</h3>
                     <p className="text-zinc-400 text-xs mt-1 leading-relaxed">
                       Powered by Base Layer 2 for ultra-fast confirmation times and minimal gas fees.
                     </p>
@@ -2039,6 +2090,19 @@ export default function Home() {
                     </div>
                   </div>
 
+                  {/* Cost breakdown */}
+                  {amountWei > 0n && finalOutWei > 0n && !isQuoteLoading && (
+                    <SwapDetails
+                      rate={rateLabel}
+                      minReceived={minReceivedLabel}
+                      slippagePct={detailSlippage}
+                      belowMarketPct={belowMarketPct}
+                      route={routeLabel}
+                      protocolFee={protocolFeeLabel}
+                      hasOnchainQuote={hasOnchainQuote}
+                    />
+                  )}
+
                   {/* Error */}
                   {error && (
                     <div className="mt-3 flex items-start gap-2 text-xs text-red-300 bg-red-500/[0.08] border border-red-500/20 p-3 rounded-xl">
@@ -2099,6 +2163,10 @@ export default function Home() {
                       <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-red-400 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                         Insufficient liquidity
                       </button>
+                    ) : !hasOnchainQuote ? (
+                      <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-amber-300 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
+                        No onchain quote for this pair
+                      </button>
                     ) : !isApproved ? (
                       <button
                         onClick={handleApprove}
@@ -2147,14 +2215,8 @@ export default function Home() {
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Total Value Locked</span>
                 </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">$9,105,683.46</div>
-                <div className="flex gap-1 items-end h-4 mt-3 opacity-60">
-                  <div className="bg-[#01C38E] w-full h-[40%] rounded-t-sm" />
-                  <div className="bg-[#01C38E] w-full h-[65%] rounded-t-sm" />
-                  <div className="bg-[#01C38E] w-full h-[50%] rounded-t-sm" />
-                  <div className="bg-[#01C38E] w-full h-[80%] rounded-t-sm" />
-                  <div className="bg-[#01C38E] w-full h-[100%] rounded-t-sm" />
-                </div>
+                <div className="text-2xl font-semibold tracking-tight text-white">{formatUsd(totalTvlUsd)}</div>
+                <span className="text-[11px] text-zinc-500 block mt-1">Read from the pool contracts</span>
               </div>
 
               {/* Stat 2: 24h Volume */}
@@ -2163,10 +2225,10 @@ export default function Home() {
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <BarChart3 className="h-5 w-5" />
                   </div>
-                  <span className="text-xs font-semibold text-zinc-400">24h Volume (Est.)</span>
+                  <span className="text-xs font-semibold text-zinc-400">Largest Pool</span>
                 </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">$455,284.17</div>
-                <span className="text-[11px] text-zinc-500 font-medium block mt-1">-5% daily turnover</span>
+                <div className="text-2xl font-semibold tracking-tight text-white">{largestPool ? largestPool.name : "--"}</div>
+                <span className="text-[11px] text-zinc-500 font-medium block mt-1">{largestPool ? formatUsd(largestPool.tvl) : "Waiting for pool data"}</span>
               </div>
 
               {/* Stat 3: Your LP Positions */}
@@ -2191,7 +2253,7 @@ export default function Home() {
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Active Pools</span>
                 </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">3</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">{POOLS_LIST.length}</div>
                 <span className="text-[11px] text-zinc-500 block mt-1">Base Mainnet</span>
               </div>
             </div>
@@ -2314,8 +2376,8 @@ export default function Home() {
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Supported Networks</span>
                 </div>
-                <div className="text-xl font-semibold text-white">15+ EVM & Solana</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Ethereum, Arbitrum, Optimism & more</p>
+                <div className="text-xl font-semibold text-white">Many Chains</div>
+                <p className="text-[11px] text-zinc-500 mt-1">Pick any supported chain in the bridge</p>
               </div>
 
               <div className="card rounded-2xl p-5  group card-hover transition-all">
@@ -2325,8 +2387,8 @@ export default function Home() {
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Avg. Transfer Time</span>
                 </div>
-                <div className="text-xl font-semibold text-white">&lt; 2 Minutes</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Sub-minute fast liquidity relays</p>
+                <div className="text-xl font-semibold text-white">Varies by Route</div>
+                <p className="text-[11px] text-zinc-500 mt-1">The bridge shows the time before you confirm</p>
               </div>
 
               <div className="card rounded-2xl p-5  group card-hover transition-all">
@@ -2378,11 +2440,11 @@ export default function Home() {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs text-zinc-400 font-semibold uppercase tracking-wider">Total Portfolio Value</span>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/30">
-                    Live Tracker
+                    {pricesAreLive ? "Live prices" : "Prices unavailable"}
                   </span>
                 </div>
                 <div className="text-3xl sm:text-4xl font-semibold tracking-tight text-white tracking-tight">
-                  {isConnected ? `$${(parseFloat(balanceData?.formatted || "0") * 3300).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "$0.00"}
+                  {isConnected ? formatUsd(portfolio.totalUsd) : "$0.00"}
                 </div>
                 <div className="text-xs text-zinc-500 mt-1 font-mono">
                   {address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "Connect Wallet to View Assets"} • Base Mainnet (8453)
@@ -2417,12 +2479,8 @@ export default function Home() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-white text-base">Portfolio Insights</h3>
-                    <p className="text-xs text-zinc-400">Real-time asset allocation & rebalancing advice</p>
+                    <p className="text-xs text-zinc-400">Your wallet at a glance</p>
                   </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs text-zinc-500 block">Health Score</span>
-                  <span className="text-lg font-semibold tracking-tight text-[#01C38E]">92 / 100</span>
                 </div>
               </div>
 
@@ -2437,18 +2495,18 @@ export default function Home() {
                 </div>
                 <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#01C38E]" /> Security Audit
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#01C38E]" /> Self-Custody
                   </div>
                   <p className="text-xs text-zinc-300 leading-relaxed">
-                    Portfolio is 100% non-custodial on Base L2 with zero security or honeypot risks.
+                    Your tokens stay in your wallet. Nothing moves until you approve a transaction, so review each one before you confirm.
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Zap className="h-3.5 w-3.5 text-[#01C38E]" /> Speed & Gas
+                    <Zap className="h-3.5 w-3.5 text-[#01C38E]" /> Speed &amp; Fees
                   </div>
                   <p className="text-xs text-zinc-300 leading-relaxed">
-                    Avg transaction gas: &lt; $0.01 on Base Mainnet with sub-second finality.
+                    Base confirms blocks in about 2 seconds, and your wallet shows the exact network fee before you confirm.
                   </p>
                 </div>
               </div>
@@ -2474,20 +2532,20 @@ export default function Home() {
 
                     <div className="text-right">
                       <div className="font-semibold text-white text-sm">
-                        {t.symbol === "ETH" && isConnected && balanceData
-                          ? parseFloat(balanceData.formatted || "0").toFixed(4)
-                          : "0.00"} {t.symbol}
+                        {isConnected
+                          ? (portfolio.rows.find((r) => r.symbol === t.symbol)?.amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 4 })
+                          : "0"} {t.symbol}
                       </div>
                       <div className="text-xs text-zinc-500">
-                        {t.symbol === "ETH" && isConnected && balanceData
-                          ? `$${(parseFloat(balanceData.formatted || "0") * 3300).toFixed(2)}`
-                          : "$0.00"}
+                        {isConnected ? formatUsd(portfolio.rows.find((r) => r.symbol === t.symbol)?.usd ?? null) : "$0.00"}
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+
+            {isConnected && <TxHistory records={txRecords} onClear={clearTxRecords} />}
           </div>
         ) : (
           /* Dedicated AI Agent Direct EVM Terminal Screen */

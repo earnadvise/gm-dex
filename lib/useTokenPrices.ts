@@ -30,6 +30,8 @@ const COIN_LLAMA_IDS = [
 export function useTokenPrices() {
   const [prices, setPrices] = useState<Record<string, number>>(DEFAULT_TOKEN_PRICES);
   const [isLoading, setIsLoading] = useState(false);
+  // True only after a real price response. Until then the numbers below are placeholders and must not be shown as money.
+  const [isLive, setIsLive] = useState(false);
 
   const fetchPrices = async () => {
     try {
@@ -38,6 +40,7 @@ export function useTokenPrices() {
       if (!res.ok) throw new Error("Price fetch failed");
       const data = await res.json();
       if (data && data.coins) {
+        setIsLive(true);
         setPrices((prev) => {
           const newPrices = { ...prev };
           Object.values(data.coins).forEach((coin: any) => {
@@ -93,6 +96,6 @@ export function useTokenPrices() {
     return () => clearInterval(interval);
   }, []);
 
-  return { prices, isLoading, refetchPrices: fetchPrices, fetchCustomTokenPrice };
+  return { prices, isLive, isLoading, refetchPrices: fetchPrices, fetchCustomTokenPrice };
 }
 
