@@ -164,3 +164,9 @@ Open [http://localhost:3000](http://localhost:3000) to view GM DEX in your brows
 ## 📄 License
 
 Distributed under the MIT License. See `LICENSE` for details.
+
+---
+
+## In-App Bridge
+
+The Bridge tab embeds the LI.FI widget (`components/BridgeWidget.tsx`) so users can move assets between Base and other chains without leaving the app. Defaults work with no configuration. Optionally set `NEXT_PUBLIC_LIFI_INTEGRATOR` to your registered integrator name (defaults to `GMDEXAI`).

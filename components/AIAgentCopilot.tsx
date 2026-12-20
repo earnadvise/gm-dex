@@ -319,7 +319,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
       <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="group relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#01C38E] to-[#0A786A] text-white font-extrabold text-xs shadow-2xl shadow-[#01C38E]/30 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20 cursor-pointer"
+          className="group relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#01C38E] to-[#0A786A] text-white font-semibold text-xs shadow-none hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20 cursor-pointer"
         >
           <div className="relative">
             <Bot className="h-5 w-5 animate-bounce-short" />
@@ -335,20 +335,20 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:justify-end sm:p-6">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm sm:bg-transparent" onClick={() => setIsOpen(false)} />
           
-          <div className="relative w-full sm:max-w-md h-[85vh] sm:h-[620px] bg-[#0c1222] border border-[#01C38E]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-white animate-in slide-in-from-bottom duration-300">
+          <div className="relative w-full sm:max-w-md h-[85vh] sm:h-[620px] bg-[#0d141b] border border-[#01C38E]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-white animate-in slide-in-from-bottom duration-300">
             {/* Chat Header */}
             <div className="p-4 border-b border-white/10 bg-gradient-to-r from-[#0c1222] via-[#101b30] to-[#0c1222] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#01C38E] to-[#0A786A] p-[1.5px] shadow-lg shadow-[#01C38E]/20">
-                  <div className="w-full h-full rounded-[14px] bg-[#0c1222] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#01C38E] to-[#0A786A] p-[1.5px] shadow-none">
+                  <div className="w-full h-full rounded-[14px] bg-[#0d141b] flex items-center justify-center">
                     <Bot className="h-5 w-5 text-[#01C38E]" />
                   </div>
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-sm text-white">GM AI Agent</span>
-                    <span className="text-[9px] bg-[#01C38E]/20 text-[#01C38E] font-mono px-1.5 py-0.5 rounded font-bold">v2.0</span>
-                    <span className="w-2 h-2 rounded-full bg-[#01C38E] animate-pulse" />
+                    <span className="font-semibold text-sm text-white">GM AI Agent</span>
+                    <span className="text-[9px] bg-[#01C38E]/20 text-[#01C38E] font-mono px-1.5 py-0.5 rounded font-semibold">v2.0</span>
+                    <span className="w-2 h-2 rounded-full bg-[#01C38E]" />
                   </div>
                   <p className="text-[11px] text-zinc-400">Autonomous Base L2 Trading Copilot</p>
                 </div>
@@ -374,37 +374,37 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
             <div className="px-4 py-2 border-b border-white/5 bg-black/30 flex gap-2 overflow-x-auto no-scrollbar text-[11px]">
               <button
                 onClick={() => handleSend("/swap 0.01 eth usdc")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <Zap className="h-3 w-3 text-[#01C38E]" /> /swap
               </button>
               <button
                 onClick={() => handleSend("/balance")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <Wallet className="h-3 w-3 text-[#01C38E]" /> /balance
               </button>
               <button
                 onClick={() => handleSend("/history")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <History className="h-3 w-3 text-[#01C38E]" /> /history
               </button>
               <button
                 onClick={() => handleSend("/audit brett")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <ShieldCheck className="h-3 w-3 text-[#01C38E]" /> /audit
               </button>
               <button
                 onClick={() => handleSend("/yield")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <TrendingUp className="h-3 w-3 text-[#01C38E]" /> /yield
               </button>
               <button
                 onClick={() => handleSend("/help")}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 hover:border-[#01C38E]/40 text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
+                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#01C38E]/20 border border-white/10 card-hover text-zinc-300 hover:text-white whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 font-mono"
               >
                 <HelpCircle className="h-3 w-3 text-[#01C38E]" /> /help
               </button>
@@ -420,7 +420,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
                   <div
                     className={`max-w-[88%] p-3.5 rounded-2xl whitespace-pre-line ${
                       msg.sender === "user"
-                        ? "bg-[#01C38E] text-white rounded-br-none shadow-md shadow-[#01C38E]/20"
+                        ? "bg-[#01C38E] text-[#03150f] rounded-br-none shadow-none"
                         : "bg-white/5 border border-white/10 text-zinc-200 rounded-bl-none shadow-md"
                     }`}
                   >
@@ -431,7 +431,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
                       <div className="mt-3 pt-2.5 border-t border-white/10">
                         <button
                           onClick={() => handleActionClick(msg.action)}
-                          className="w-full py-2 px-3 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-white font-extrabold text-xs transition-all shadow-md shadow-[#01C38E]/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl btn-primary font-semibold text-xs transition-all shadow-none flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           {msg.action.label}
@@ -458,7 +458,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
             {isSlashActive && (
               <div className="px-3 py-2 bg-[#080d18] border-t border-white/10 max-h-40 overflow-y-auto space-y-1 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center justify-between px-2 py-1">
-                  <span className="text-[10px] font-bold text-zinc-500 uppercase">Available Slash Commands</span>
+                  <span className="text-[10px] font-semibold text-zinc-500 uppercase">Available Slash Commands</span>
                   <button onClick={() => setShowCommandsMenu(false)} className="text-[10px] text-zinc-500 hover:text-white">Close</button>
                 </div>
                 {SLASH_COMMANDS.filter(s => !inputMessage || s.cmd.includes(inputMessage.toLowerCase()) || inputMessage === "/").map((s) => (
@@ -470,7 +470,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
                     }}
                     className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-white/10 text-left transition-colors cursor-pointer group"
                   >
-                    <span className="font-bold text-[#01C38E] font-mono group-hover:underline">{s.cmd}</span>
+                    <span className="font-semibold text-[#01C38E] font-mono group-hover:underline">{s.cmd}</span>
                     <span className="text-[11px] text-zinc-400 truncate max-w-[240px]">{s.desc}</span>
                   </button>
                 ))}
@@ -481,9 +481,9 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
             <div className="p-3 border-t border-white/10 bg-black/40 flex items-center gap-2">
               <button
                 onClick={() => setShowCommandsMenu(!showCommandsMenu)}
-                className={`p-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer ${
+                className={`p-2 rounded-xl border text-xs font-mono font-semibold transition-all cursor-pointer ${
                   showCommandsMenu
-                    ? "bg-[#01C38E] text-white border-[#01C38E]"
+                    ? "bg-[#01C38E] text-[#03150f] border-[#01C38E]"
                     : "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-400 hover:text-[#01C38E]"
                 }`}
                 title="Open Slash Commands Palette"
@@ -505,7 +505,7 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
               <button
                 onClick={() => handleSend()}
                 disabled={!inputMessage.trim()}
-                className="p-2.5 bg-[#01C38E] hover:bg-[#00ab7c] disabled:opacity-40 disabled:hover:bg-[#01C38E] text-white rounded-xl transition-all shadow-md shadow-[#01C38E]/20 cursor-pointer"
+                className="p-2.5 bg-[#01C38E] hover:bg-[#12d9a3] disabled:opacity-40 disabled:hover:bg-[#01C38E] text-[#03150f] rounded-xl transition-all shadow-none cursor-pointer"
               >
                 <Send className="h-4 w-4" />
               </button>

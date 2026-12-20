@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useAccount, useConnect, useDisconnect, useSendTransaction, useReadContract, useWriteContract, useSwitchChain, useBalance, usePublicClient } from "wagmi";
 import { encodeFunctionData, Hex, maxUint256 } from "viem";
 import { appendBuilderCode, BUILDER_CODE } from "@/lib/builderCode";
@@ -8,6 +9,16 @@ import { SUPPORTED_TOKENS } from "@/lib/tokens";
 import { TokenIcon } from "@/components/TokenIcon";
 import { AIAgentCopilot } from "@/components/AIAgentCopilot";
 import { AIAgentTerminal } from "@/components/AIAgentTerminal";
+
+// The bridge widget is large and browser-only, so it loads on demand when the Bridge tab opens.
+const BridgeWidget = dynamic(() => import("@/components/BridgeWidget"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full max-w-[480px] h-[420px] card rounded-[28px] flex items-center justify-center text-sm text-zinc-400">
+      <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading bridge...
+    </div>
+  ),
+});
 import { useTokenPrices } from "@/lib/useTokenPrices";
 import {
   ArrowRightLeft,
@@ -62,15 +73,15 @@ function WalletButton({ onConnectClick }: { onConnectClick: () => void }) {
       <div className="relative" ref={dropRef}>
         <button
           onClick={() => setShowDropdown((v) => !v)}
-          className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold rounded-full px-4 py-2 transition-all duration-200"
+          className="flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-white font-medium rounded-full pl-1.5 pr-4 h-10 transition-colors duration-200 cursor-pointer"
         >
-          <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-[#01C38E] to-[#01C38E] flex items-center justify-center">
-            <User className="h-3 w-3 text-white" />
+          <div className="h-7 w-7 rounded-full bg-[#01C38E] flex items-center justify-center">
+            <User className="h-3.5 w-3.5 text-[#03150f]" />
           </div>
-          <span className="text-sm">{short}</span>
+          <span className="text-sm font-mono tracking-tight">{short}</span>
         </button>
         {showDropdown && (
-          <div className="absolute right-0 mt-2 w-48 bg-[#0c1222] border border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden">
+          <div className="card absolute right-0 mt-2 w-52 rounded-2xl z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-white/10">
               <p className="text-xs text-zinc-500">Connected</p>
               <p className="text-sm text-white font-mono mt-0.5">{short}</p>
@@ -90,7 +101,7 @@ function WalletButton({ onConnectClick }: { onConnectClick: () => void }) {
   return (
     <button
       onClick={onConnectClick}
-      className="flex items-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] text-white font-semibold rounded-full px-5 py-2.5 transition-all duration-200 shadow-lg shadow-[#01C38E]/30"
+      className="btn-primary flex items-center gap-2 rounded-full px-5 h-10 text-sm cursor-pointer active:scale-[0.98]"
     >
       <Wallet className="h-4 w-4" />
       Connect Wallet
@@ -1651,86 +1662,55 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#0f172a] text-[#f4f6fa] relative overflow-hidden font-sans">
-      {/* Background Glow */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#01C38E]/8 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[45vw] h-[45vw] rounded-full bg-[#01C38E]/5 blur-[120px] pointer-events-none" />
+    <div className="flex flex-col min-h-screen bg-[#080d12] text-[#f4f6fa] relative overflow-hidden font-sans">
+      {/* Background glow */}
+      <div className="aurora absolute inset-0 pointer-events-none" aria-hidden="true" />
 
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-[#0f172a]/60 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab("swap")}>
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#01C38E] to-[#01C38E] p-[2px] shadow-lg shadow-[#01C38E]/20">
-                <div className="h-full w-full rounded-[10px] bg-[#0f172a] flex items-center justify-center">
-                  <Sun className="h-5 w-5 text-[#01C38E]" />
-                </div>
-              </div>
-              <div>
-                <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-white via-[#0a786a] to-[#01c38e] bg-clip-text text-transparent">
-                  GMDEX<span className="text-[#01C38E]">AI</span>
-                </span>
-                <span className="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-medium bg-white/5 border border-white/10 rounded-full text-zinc-400">
-                  Base
-                </span>
-              </div>
-            </div>
+      <header className="sticky top-0 z-50 w-full border-b border-white/[0.06] bg-[#080d12]/70 backdrop-blur-xl">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-8 min-w-0">
+            <button type="button" className="flex items-center gap-2.5 cursor-pointer shrink-0" onClick={() => setActiveTab("swap")} aria-label="GMDEXAI swap">
+              <span className="h-8 w-8 rounded-lg bg-[#01C38E]/10 border border-[#01C38E]/25 flex items-center justify-center">
+                <Sun className="h-4 w-4 text-[#01C38E]" />
+              </span>
+              <span className="font-semibold text-[17px] tracking-tight text-white">
+                GMDEX<span className="text-[#01C38E]">AI</span>
+              </span>
+              <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-medium tracking-wide bg-white/[0.04] border border-white/[0.08] rounded-full text-zinc-400">
+                Base
+              </span>
+            </button>
 
-            {/* Desktop Navigation Tabs */}
-            <nav className="hidden md:flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5">
-              <button
-                onClick={() => { setActiveTab("home"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                  activeTab === "home" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Home
-              </button>
-              <button
-                onClick={() => { setActiveTab("swap"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                  activeTab === "swap" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Swap
-              </button>
-              <button
-                onClick={() => { setActiveTab("liquidity"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                  activeTab === "liquidity" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Pools
-              </button>
-              <button
-                onClick={() => { setActiveTab("bridge"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-                  activeTab === "bridge" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Bridge
-                <span className="px-1.5 py-0.2 text-[9px] font-black uppercase rounded bg-[#01C38E]/20 text-[#01C38E]">
-                  Official
-                </span>
-              </button>
-              <button
-                onClick={() => { setActiveTab("portfolio"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                  activeTab === "portfolio" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Portfolio
-              </button>
-              <button
-                onClick={() => { setActiveTab("ai-agent"); setError(""); setTxHash(""); }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-                  activeTab === "ai-agent" ? "bg-gradient-to-r from-[#01C38E] to-[#0A786A] text-white shadow-md shadow-[#01C38E]/20 font-extrabold" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <Bot className="h-3.5 w-3.5 text-[#01C38E]" />
-                AI Agent
-                <span className="w-1.5 h-1.5 rounded-full bg-[#01C38E] animate-ping" />
-              </button>
+            {/* Desktop navigation */}
+            <nav className="hidden md:flex items-center gap-0.5" aria-label="Primary">
+              {([
+                ["home", "Home"],
+                ["swap", "Swap"],
+                ["liquidity", "Pools"],
+                ["bridge", "Bridge"],
+                ["portfolio", "Portfolio"],
+                ["ai-agent", "AI Agent"],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => { setActiveTab(id); setError(""); setTxHash(""); }}
+                  aria-current={activeTab === id ? "page" : undefined}
+                  className={`relative px-3.5 h-9 text-[13px] font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === id ? "text-white bg-white/[0.07]" : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
+                  }`}
+                >
+                  {id === "ai-agent" && <Bot className="h-3.5 w-3.5 text-[#01C38E]" />}
+                  {label}
+                  {id === "bridge" && (
+                    <span className="px-1.5 py-px text-[9px] font-medium tracking-wider uppercase rounded bg-[#01C38E]/12 text-[#01C38E]">
+                      Official
+                    </span>
+                  )}
+                  {id === "ai-agent" && <span className="w-1.5 h-1.5 rounded-full bg-[#01C38E]" />}
+                  {activeTab === id && <span className="absolute left-3.5 right-3.5 -bottom-[14px] h-px bg-[#01C38E]" />}
+                </button>
+              ))}
             </nav>
           </div>
           <WalletButton onConnectClick={() => setShowConnectModal(true)} />
@@ -1744,32 +1724,32 @@ export default function Home() {
           <div className="w-full max-w-5xl flex flex-col gap-12 py-4">
             {/* Hero Section */}
             <div className="text-center flex flex-col items-center gap-4 max-w-3xl mx-auto pt-2">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#01C38E]/10 border border-[#01C38E]/20 text-[#01C38E] text-xs font-extrabold shadow-lg shadow-[#01C38E]/10 animate-pulse">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#01C38E]/[0.08] border border-[#01C38E]/20 text-[#01C38E] text-xs font-medium">
                 <Sparkles className="h-4 w-4" /> Next-Gen Decentralized Exchange on Base Mainnet
               </div>
-              <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight leading-tight">
-                Swap, Provide Liquidity & Build on <span className="bg-gradient-to-r from-[#01C38E] via-[#0A786A] to-[#01C38E] bg-clip-text text-transparent">Base L2</span>
+              <h1 className="text-[40px] sm:text-6xl font-semibold text-white tracking-[-0.035em] leading-[1.05] text-balance">
+                Swap, Provide Liquidity & Build on <span className="bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent">Base L2</span>
               </h1>
-              <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl leading-relaxed">
+              <p className="text-base sm:text-lg text-zinc-400 max-w-xl leading-relaxed">
                 Powered by Aerodrome V2 liquidity routing, automated 0.1% protocol fee collection to Treasury, and standard Base Builder Code attribution.
               </p>
               
               <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
                 <button
                   onClick={() => setActiveTab("swap")}
-                  className="px-8 py-4 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] text-white font-extrabold text-sm transition-all shadow-xl shadow-[#01C38E]/25 hover:shadow-[#01C38E]/40 flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="btn-primary px-7 h-12 rounded-full text-sm flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <ArrowRightLeft className="h-4 w-4" /> Launch Swap
                 </button>
                 <button
                   onClick={() => setActiveTab("liquidity")}
-                  className="px-8 py-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-extrabold text-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-7 h-12 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-white font-medium text-sm transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Droplet className="h-4 w-4 text-[#01C38E]" /> Explore Pools
                 </button>
                 <button
                   onClick={() => setActiveTab("bridge")}
-                  className="px-8 py-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-extrabold text-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-7 h-12 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-white font-medium text-sm transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Layers className="h-4 w-4 text-[#01C38E]" /> Cross-Chain Bridge
                 </button>
@@ -1778,102 +1758,102 @@ export default function Home() {
 
             {/* 4 Protocol Stat Banner Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/40 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <TrendingUp className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Total Value Locked</span>
                 </div>
-                <div className="text-2xl font-black text-white">$1.24M+</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">$1.24M+</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Deep Aerodrome V2 Liquidity</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/40 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Zap className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Swap Execution Speed</span>
                 </div>
-                <div className="text-2xl font-black text-[#01C38E]">Sub-Second</div>
+                <div className="text-2xl font-semibold tracking-tight text-[#01C38E]">Sub-Second</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Base Mainnet L2 Finality</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/40 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Protocol Fee Rate</span>
                 </div>
-                <div className="text-2xl font-black text-white">0.1% Fee</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">0.1% Fee</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Directly to Protocol Treasury</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/40 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Bot className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">AI Trading Copilot</span>
                 </div>
-                <div className="text-2xl font-black text-white">GM AI v2.0</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">GM AI v2.0</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Conversational Swaps & Audits</p>
               </div>
             </div>
 
             {/* 3 Core Ecosystem Feature Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-xl flex flex-col justify-between hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
                 <div>
                   <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
                     <ArrowRightLeft className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Token Swaps</h3>
+                  <h3 className="text-xl font-semibold text-white mb-2">Token Swaps</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed mb-4">
                     Trade ETH, USDC, EURC, and WETH with zero slippage loss. Direct routing through verified fee smart contract with 0.1% treasury collection.
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveTab("swap")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-bold text-xs border border-white/10 hover:border-[#01C38E]/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Start Swapping <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-xl flex flex-col justify-between hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
                 <div>
                   <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
                     <Droplet className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Liquidity Pools</h3>
+                  <h3 className="text-xl font-semibold text-white mb-2">Liquidity Pools</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed mb-4">
                     Deposit paired tokens into Aerodrome vAMM & sAMM pools. Track real-time LP token holdings, pool share %, and withdraw liquidity anytime.
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveTab("liquidity")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-bold text-xs border border-white/10 hover:border-[#01C38E]/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Deposit Liquidity <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-xl flex flex-col justify-between hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
                 <div>
                   <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
                     <Layers className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Cross-Chain Bridge</h3>
+                  <h3 className="text-xl font-semibold text-white mb-2">Cross-Chain Bridge</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                    Bridge assets seamlessly from Ethereum L1, Arbitrum, Optimism, Polygon, and Solana straight to Base Mainnet via embedded Superbridge.
+                    Bridge assets between Base and Ethereum, Arbitrum, Optimism, Polygon and more, right inside the app.
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveTab("bridge")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-bold text-xs border border-white/10 hover:border-[#01C38E]/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Bridge Tokens <ArrowRight className="h-4 w-4" />
                 </button>
@@ -1888,10 +1868,10 @@ export default function Home() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#01C38E]/10 border border-[#01C38E]/20 text-[#01C38E] text-xs font-semibold">
                 <Zap className="h-3.5 w-3.5" /> Instant Token Swaps on Base
               </div>
-              <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+              <h1 className="text-4xl sm:text-5xl font-semibold text-white tracking-[-0.035em]">
                 Swap Any Token
               </h1>
-              <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-[#01C38E] via-[#0A786A] to-[#01C38E] bg-clip-text text-transparent">
+              <h2 className="text-2xl sm:text-3xl font-medium bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent tracking-[-0.025em]">
                 Best Execution & Deep Liquidity
               </h2>
               <p className="text-zinc-400 text-sm sm:text-base mt-1">
@@ -1904,12 +1884,12 @@ export default function Home() {
               {/* Left Column: Feature Highlights & Stats (5 cols) */}
               <div className="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1">
                 {/* Feature 1 */}
-                <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl hover:border-[#01C38E]/30 transition-all flex items-start gap-4">
+                <div className="card rounded-2xl p-5  card-hover transition-all flex items-start gap-4">
                   <div className="p-3 rounded-xl bg-[#01C38E]/10 text-[#01C38E] shrink-0">
                     <Zap className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">Sub-Second Speed</h3>
+                    <h3 className="font-semibold text-white text-base">Sub-Second Speed</h3>
                     <p className="text-zinc-400 text-xs mt-1 leading-relaxed">
                       Powered by Base Layer 2 for ultra-fast confirmation times and minimal gas fees.
                     </p>
@@ -1917,12 +1897,12 @@ export default function Home() {
                 </div>
 
                 {/* Feature 2 */}
-                <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl hover:border-[#01C38E]/30 transition-all flex items-start gap-4">
+                <div className="card rounded-2xl p-5  card-hover transition-all flex items-start gap-4">
                   <div className="p-3 rounded-xl bg-[#01C38E]/10 text-[#01C38E] shrink-0">
                     <TrendingUp className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">Low Slippage Curve</h3>
+                    <h3 className="font-semibold text-white text-base">Low Slippage Curve</h3>
                     <p className="text-zinc-400 text-xs mt-1 leading-relaxed">
                       Automatically queries Aerodrome Router for optimum swap path across volatile and stable pools.
                     </p>
@@ -1930,12 +1910,12 @@ export default function Home() {
                 </div>
 
                 {/* Feature 3 */}
-                <div className="bg-[#0f172a]/80 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl hover:border-[#01C38E]/30 transition-all flex items-start gap-4">
+                <div className="card rounded-2xl p-5  card-hover transition-all flex items-start gap-4">
                   <div className="p-3 rounded-xl bg-[#01C38E]/10 text-[#01C38E] shrink-0">
                     <ShieldCheck className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">100% Non-Custodial</h3>
+                    <h3 className="font-semibold text-white text-base">100% Non-Custodial</h3>
                     <p className="text-zinc-400 text-xs mt-1 leading-relaxed">
                       Direct peer-to-peer execution. You always maintain full control of your private keys and assets.
                     </p>
@@ -1946,15 +1926,15 @@ export default function Home() {
                 <div className="bg-gradient-to-br from-[#01C38E]/10 to-[#0A786A]/10 border border-[#01C38E]/20 rounded-2xl p-5 backdrop-blur-xl">
                   <div className="flex justify-between items-center text-xs font-semibold text-zinc-300 mb-2.5">
                     <span>Protocol Fee</span>
-                    <span className="text-[#01C38E] font-bold">0.1%</span>
+                    <span className="text-[#01C38E] font-semibold">0.1%</span>
                   </div>
                   <div className="flex justify-between items-center text-xs font-semibold text-zinc-300 mb-2.5">
                     <span>Gas Network</span>
-                    <span className="text-white font-bold">Base Mainnet</span>
+                    <span className="text-white font-semibold">Base Mainnet</span>
                   </div>
                   <div className="flex justify-between items-center text-xs font-semibold text-zinc-300">
                     <span>Routing Engine</span>
-                    <span className="text-[#01C38E] font-bold">
+                    <span className="text-[#01C38E] font-semibold">
                       {activeRouterType === "GRANT" ? "GMDEX Router (0.1% Fee)" : activeRouterType === "UNIV3" ? "Uniswap V3 (Best Price)" : "Aerodrome V2"}
                     </span>
                   </div>
@@ -1963,25 +1943,26 @@ export default function Home() {
 
               {/* Right Column: Swap Widget Box (7 cols) */}
               <div className="lg:col-span-7 flex justify-center order-1 lg:order-2">
-                <div className="w-full max-w-[460px] bg-[#0f172a]/90 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-xl shadow-2xl shadow-[#01C38E]/5">
-                  <div className="flex items-center justify-between border-b border-white/5 mb-5 pb-4">
-                    <span className="text-white font-extrabold text-lg flex items-center gap-2">
-                      <ArrowRightLeft className="h-5 w-5 text-[#01C38E]" /> Swap Tokens
+                <div className="w-full max-w-[460px] card rounded-[28px] p-5 sm:p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <span className="text-white font-semibold text-lg tracking-tight">
+                      Swap
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setActiveTab("ai-agent")}
-                        className="px-2 py-1 rounded-xl bg-gradient-to-r from-[#01C38E]/20 to-[#0A786A]/20 hover:from-[#01C38E]/30 hover:to-[#0A786A]/30 border border-[#01C38E]/30 text-[#01C38E] text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                        className="h-8 px-2.5 rounded-full bg-[#01C38E]/[0.08] hover:bg-[#01C38E]/[0.14] border border-[#01C38E]/20 text-[#01C38E] text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
                         title="Open GM AI Agent"
                       >
                         <Bot className="h-3.5 w-3.5" /> Ask AI
                       </button>
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#01C38E]/10 border border-[#01C38E]/20 text-[#01C38E]">
+                      <span className="text-[11px] font-medium px-2.5 h-8 inline-flex items-center rounded-full bg-white/[0.04] border border-white/[0.08] text-zinc-300">
                         {customSlippage ? `${customSlippage}%` : `${slippage}%`} Slippage
                       </span>
                       <button
+                        aria-label="Swap settings"
                         onClick={() => setShowSettingsModal(true)}
-                        className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white transition-all cursor-pointer"
+                        className="h-8 w-8 inline-flex items-center justify-center rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-400 hover:text-white transition-colors cursor-pointer"
                         title="Swap Settings"
                       >
                         <Settings className="h-4 w-4" />
@@ -1990,9 +1971,9 @@ export default function Home() {
                   </div>
 
                   {/* Input */}
-                  <div className="bg-black/30 border border-white/[0.04] rounded-2xl p-4">
+                  <div className="field rounded-2xl p-4 sm:p-5">
                     <div className="flex justify-between items-center mb-2">
-                      <label className="text-xs text-zinc-500 font-medium">You sell</label>
+                      <label className="text-xs text-zinc-400 font-medium">You sell</label>
                       {isConnected && balanceData && (
                         <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                           <span>
@@ -2002,7 +1983,7 @@ export default function Home() {
                           </span>
                           <button
                             onClick={handleMax}
-                            className="text-[#01C38E] hover:text-[#00ab7c] font-black uppercase text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-1.5 py-0.5 rounded transition-all"
+                            className="text-[#01C38E] hover:text-[#12d9a3] font-medium uppercase tracking-wider text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-2 py-0.5 rounded-full transition-colors cursor-pointer"
                           >
                             Max
                           </button>
@@ -2016,14 +1997,14 @@ export default function Home() {
                         placeholder="0"
                         value={amount}
                         onChange={(e) => { setAmount(e.target.value); setError(""); setTxHash(""); }}
-                        className="bg-transparent text-[28px] font-bold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="bg-transparent text-[32px] leading-none font-medium tracking-tight text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <button
                         onClick={() => { setTokenModalTarget("input"); setTokenSearchQuery(""); }}
-                        className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 pl-2 pr-2.5 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+                        className="flex items-center gap-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] pl-2 pr-3 h-10 rounded-full transition-colors shrink-0 cursor-pointer"
                       >
-                        {inputToken.image && <img src={inputToken.image} alt="" className="w-5 h-5 rounded-full" />}
-                        <span className="font-bold text-sm">{inputToken.symbol}</span>
+                        {inputToken.image && <img src={inputToken.image} alt="" className="w-6 h-6 rounded-full" />}
+                        <span className="font-semibold text-sm">{inputToken.symbol}</span>
                         <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
                       </button>
                     </div>
@@ -2033,25 +2014,26 @@ export default function Home() {
                   <div className="flex justify-center -my-3 relative z-10">
                     <button
                       onClick={flipTokens}
-                      className="w-9 h-9 rounded-full bg-[#13141c] border-[3px] border-[#0f172a] hover:bg-[#1a1b25] flex items-center justify-center transition-all active:scale-90"
+                      aria-label="Flip tokens"
+                      className="w-10 h-10 rounded-full bg-[#121b24] border-4 border-[#0d141b] hover:bg-[#182430] flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                     >
-                      <ArrowRightLeft className="h-3.5 w-3.5 text-zinc-400 rotate-90" />
+                      <ArrowRightLeft className="h-4 w-4 text-zinc-300 rotate-90" />
                     </button>
                   </div>
 
                   {/* Output */}
-                  <div className="bg-black/30 border border-white/[0.04] rounded-2xl p-4 mt-1">
-                    <label className="text-xs text-zinc-500 font-medium mb-2 block">You buy</label>
+                  <div className="field rounded-2xl p-4 sm:p-5 mt-1">
+                    <label className="text-xs text-zinc-400 font-medium mb-2 block">You buy</label>
                     <div className="flex items-center gap-3">
-                      <div className="text-[28px] font-bold text-white flex-1 min-h-[42px] flex items-center">
+                      <div className="text-[32px] leading-none font-medium tracking-tight text-white flex-1 min-h-[42px] flex items-center">
                         {displayOut || <span className="text-zinc-700">0</span>}
                       </div>
                       <button
                         onClick={() => { setTokenModalTarget("output"); setTokenSearchQuery(""); }}
-                        className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 pl-2 pr-2.5 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+                        className="flex items-center gap-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] pl-2 pr-3 h-10 rounded-full transition-colors shrink-0 cursor-pointer"
                       >
-                        {outputToken.image && <img src={outputToken.image} alt="" className="w-5 h-5 rounded-full" />}
-                        <span className="font-bold text-sm">{outputToken.symbol}</span>
+                        {outputToken.image && <img src={outputToken.image} alt="" className="w-6 h-6 rounded-full" />}
+                        <span className="font-semibold text-sm">{outputToken.symbol}</span>
                         <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
                       </button>
                     </div>
@@ -2059,7 +2041,7 @@ export default function Home() {
 
                   {/* Error */}
                   {error && (
-                    <div className="mt-3 flex items-start gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/15 p-3 rounded-xl">
+                    <div className="mt-3 flex items-start gap-2 text-xs text-red-300 bg-red-500/[0.08] border border-red-500/20 p-3 rounded-xl">
                       <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span className="break-words">{error.length > 200 ? error.slice(0, 200) + "..." : error}</span>
                     </div>
@@ -2067,10 +2049,10 @@ export default function Home() {
 
                   {/* Success */}
                   {txHash && (
-                    <div className="mt-3 flex items-start gap-2 text-xs text-green-400 bg-green-500/10 border border-green-500/15 p-3 rounded-xl">
+                    <div className="mt-3 flex items-start gap-2 text-xs text-emerald-300 bg-emerald-500/[0.08] border border-emerald-500/20 p-3 rounded-xl">
                       <Check className="h-4 w-4 shrink-0 mt-0.5" />
                       <div className="flex flex-col gap-1">
-                        <span className="font-bold">Swap Submitted!</span>
+                        <span className="font-semibold">Swap Submitted!</span>
                         <a
                           href={`https://basescan.org/tx/${txHash}`}
                           target="_blank"
@@ -2088,7 +2070,7 @@ export default function Home() {
                     {!isConnected ? (
                       <button
                         onClick={() => setShowConnectModal(true)}
-                        className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#01C38E]/30 active:scale-[0.98]"
+                        className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
                       >
                         <Wallet className="h-4 w-4" />
                         Connect Wallet
@@ -2096,32 +2078,32 @@ export default function Home() {
                     ) : chain?.id !== 8453 ? (
                       <button
                         onClick={() => switchChain({ chainId: 8453 })}
-                        className="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-4 rounded-2xl transition-all text-sm shadow-lg shadow-yellow-600/30 active:scale-[0.98]"
+                        className="w-full bg-amber-400 hover:bg-amber-300 text-[#1a1203] font-semibold h-14 rounded-2xl transition-colors text-[15px] active:scale-[0.99] cursor-pointer"
                       >
                         Switch Network to Base
                       </button>
                     ) : !amount || Number(amount) <= 0 ? (
-                      <button disabled className="w-full bg-white/5 border border-white/10 text-zinc-500 font-bold py-4 rounded-2xl cursor-not-allowed text-sm">
+                      <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-zinc-500 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                         Enter an amount
                       </button>
                     ) : isQuoteLoading ? (
-                      <button disabled className="w-full bg-white/5 border border-white/10 text-zinc-400 font-bold py-4 rounded-2xl cursor-not-allowed text-sm flex items-center justify-center gap-2">
+                      <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-zinc-400 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px] flex items-center justify-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
                         Fetching best price...
                       </button>
                     ) : balanceData && amountWei > balanceData.value ? (
-                      <button disabled className="w-full bg-white/5 border border-white/10 text-red-400 font-bold py-4 rounded-2xl cursor-not-allowed text-sm">
+                      <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-red-400 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                         Insufficient {inputToken.symbol} balance
                       </button>
                     ) : finalOutWei === 0n ? (
-                      <button disabled className="w-full bg-white/5 border border-white/10 text-red-400 font-bold py-4 rounded-2xl cursor-not-allowed text-sm">
+                      <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-red-400 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                         Insufficient liquidity
                       </button>
                     ) : !isApproved ? (
                       <button
                         onClick={handleApprove}
                         disabled={isApproving}
-                        className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-[#01C38E]/30 active:scale-[0.98] disabled:opacity-60"
+                        className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                       >
                         {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving...</> : `Approve ${inputToken.symbol}`}
                       </button>
@@ -2129,7 +2111,7 @@ export default function Home() {
                       <button
                         onClick={handleSwap}
                         disabled={isSwapping}
-                        className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-[#01C38E]/30 active:scale-[0.98] disabled:opacity-60"
+                        className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                       >
                         {isSwapping ? <><Loader2 className="h-4 w-4 animate-spin" /> Swapping...</> : "Swap"}
                       </button>
@@ -2144,10 +2126,10 @@ export default function Home() {
           <div className="w-full max-w-5xl flex flex-col gap-8 py-2">
             {/* Hero Banner */}
             <div className="text-center flex flex-col items-center gap-2 max-w-2xl mx-auto">
-              <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+              <h1 className="text-4xl sm:text-5xl font-semibold text-white tracking-[-0.035em]">
                 Provide Liquidity
               </h1>
-              <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-[#01C38E] via-[#0A786A] to-[#01C38E] bg-clip-text text-transparent">
+              <h2 className="text-2xl sm:text-3xl font-medium bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent tracking-[-0.025em]">
                 Earn Passive Income
               </h2>
               <p className="text-zinc-400 text-sm sm:text-base mt-1">
@@ -2158,14 +2140,14 @@ export default function Home() {
             {/* 4 Stat Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Stat 1: Total Value Locked */}
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl relative overflow-hidden group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  relative overflow-hidden group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <TrendingUp className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Total Value Locked</span>
                 </div>
-                <div className="text-2xl font-black text-white">$9,105,683.46</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">$9,105,683.46</div>
                 <div className="flex gap-1 items-end h-4 mt-3 opacity-60">
                   <div className="bg-[#01C38E] w-full h-[40%] rounded-t-sm" />
                   <div className="bg-[#01C38E] w-full h-[65%] rounded-t-sm" />
@@ -2176,48 +2158,48 @@ export default function Home() {
               </div>
 
               {/* Stat 2: 24h Volume */}
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <BarChart3 className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">24h Volume (Est.)</span>
                 </div>
-                <div className="text-2xl font-black text-white">$455,284.17</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">$455,284.17</div>
                 <span className="text-[11px] text-zinc-500 font-medium block mt-1">-5% daily turnover</span>
               </div>
 
               {/* Stat 3: Your LP Positions */}
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Layers className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Your LP Positions</span>
                 </div>
-                <div className="text-2xl font-black text-white">
+                <div className="text-2xl font-semibold tracking-tight text-white">
                   {isConnected ? lpPositionsCount : "0"}
                 </div>
                 <span className="text-[11px] text-zinc-500 block mt-1">Active pool positions</span>
               </div>
 
               {/* Stat 4: Active Pools */}
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="p-2 rounded-xl bg-orange-500/10 text-orange-400">
                     <Zap className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Active Pools</span>
                 </div>
-                <div className="text-2xl font-black text-white">3</div>
+                <div className="text-2xl font-semibold tracking-tight text-white">3</div>
                 <span className="text-[11px] text-zinc-500 block mt-1">Base Mainnet</span>
               </div>
             </div>
 
             {/* All Pools Table */}
-            <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-xl shadow-2xl overflow-hidden">
+            <div className="card rounded-3xl p-6  shadow-2xl overflow-hidden">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-lg font-extrabold text-white">All Pools</h3>
+                <h3 className="text-lg font-semibold text-white">All Pools</h3>
                 <span className="text-xs text-zinc-400">Base Mainnet Aerodrome Pools</span>
               </div>
 
@@ -2239,11 +2221,11 @@ export default function Home() {
                         <td className="py-4 px-3">
                           <div className="flex items-center gap-3">
                             <div className="flex -space-x-2">
-                              {pool.tokenA.image && <img src={pool.tokenA.image} className="w-7 h-7 rounded-full border-2 border-[#0f172a]" />}
-                              {pool.tokenB.image && <img src={pool.tokenB.image} className="w-7 h-7 rounded-full border-2 border-[#0f172a]" />}
+                              {pool.tokenA.image && <img src={pool.tokenA.image} className="w-7 h-7 rounded-full border-2 border-[#080d12]" />}
+                              {pool.tokenB.image && <img src={pool.tokenB.image} className="w-7 h-7 rounded-full border-2 border-[#080d12]" />}
                             </div>
                             <div>
-                              <div className="font-bold text-white flex items-center gap-2">
+                              <div className="font-semibold text-white flex items-center gap-2">
                                 {pool.name}
                               </div>
                               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-400">
@@ -2254,10 +2236,10 @@ export default function Home() {
                         </td>
 
                         {/* TVL */}
-                        <td className="py-4 px-3 font-bold text-white">{pool.tvl}</td>
+                        <td className="py-4 px-3 font-semibold text-white">{pool.tvl}</td>
 
                         {/* Your LP */}
-                        <td className="py-4 px-3 font-bold text-white">
+                        <td className="py-4 px-3 font-semibold text-white">
                           {isConnected ? pool.userLpFormatted : "0.0000 LP"}
                         </td>
 
@@ -2278,7 +2260,7 @@ export default function Home() {
                                 setTxHash("");
                                 setShowPoolModal(true);
                               }}
-                              className="bg-[#01C38E] hover:bg-[#00ab7c] text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-md shadow-[#01C38E]/20 active:scale-95"
+                              className="btn-primary text-xs font-semibold px-4 py-2 rounded-xl transition-all shadow-none active:scale-95"
                             >
                               + Add
                             </button>
@@ -2291,7 +2273,7 @@ export default function Home() {
                                 setTxHash("");
                                 setShowPoolModal(true);
                               }}
-                              className="bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all active:scale-95"
+                              className="bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-xs font-semibold px-4 py-2 rounded-xl transition-all active:scale-95"
                             >
                               - Remove
                             </button>
@@ -2312,119 +2294,94 @@ export default function Home() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#01C38E]/10 border border-[#01C38E]/20 text-[#01C38E] text-xs font-semibold">
                 <Layers className="h-3.5 w-3.5" /> Multi-Chain Asset Bridge
               </div>
-              <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight">
-                Bridge Assets to Base
+              <h1 className="text-4xl sm:text-5xl font-semibold text-white tracking-[-0.035em]">
+                Bridge To and From Base
               </h1>
-              <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-[#01C38E] via-[#0A786A] to-[#01C38E] bg-clip-text text-transparent">
+              <h2 className="text-2xl sm:text-3xl font-medium bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent tracking-[-0.025em]">
                 Cross-Chain Liquidity Routing
               </h2>
               <p className="text-zinc-400 text-sm sm:text-base mt-1">
-                Bridge ETH, USDC, USDT & EURC from Ethereum, Arbitrum, Optimism, Solana & Polygon directly to Base with best rates.
+                Move ETH, USDC and other tokens between Base and Ethereum, Arbitrum, Optimism, Polygon and more, without leaving GMDEXAI.
               </p>
             </div>
 
             {/* 4 Overview Bridge Stat Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Layers className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Supported Networks</span>
                 </div>
-                <div className="text-xl font-bold text-white">15+ EVM & Solana</div>
+                <div className="text-xl font-semibold text-white">15+ EVM & Solana</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Ethereum, Arbitrum, Optimism & more</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Zap className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Avg. Transfer Time</span>
                 </div>
-                <div className="text-xl font-bold text-white">&lt; 2 Minutes</div>
+                <div className="text-xl font-semibold text-white">&lt; 2 Minutes</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Sub-minute fast liquidity relays</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <TrendingUp className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Treasury Fee Share</span>
                 </div>
-                <div className="text-xl font-bold text-[#01C38E]">0.1% Fee</div>
+                <div className="text-xl font-semibold text-[#01C38E]">0.1% Fee</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Directly paid to protocol treasury</p>
               </div>
 
-              <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-2xl p-5 backdrop-blur-xl group hover:border-[#01C38E]/30 transition-all">
+              <div className="card rounded-2xl p-5  group card-hover transition-all">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-zinc-400">Target Chain</span>
                 </div>
-                <div className="text-xl font-bold text-white">Base Mainnet</div>
+                <div className="text-xl font-semibold text-white">Base Mainnet</div>
                 <p className="text-[11px] text-zinc-500 mt-1">Chain ID: 8453 (Coinbase L2)</p>
               </div>
             </div>
 
-            {/* Official Base Bridge Portal Card */}
+            {/* In-app bridge */}
             <div className="w-full flex flex-col items-center gap-4">
-              <div className="w-full max-w-[480px] bg-[#0f172a]/90 border border-white/[0.08] rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-5 shadow-lg shadow-[#01C38E]/10">
-                  <Layers className="h-8 w-8" />
-                </div>
-
-                <h3 className="text-2xl font-black text-white mb-2">Official Base Bridge</h3>
-                <p className="text-xs text-zinc-400 leading-relaxed max-w-sm mb-6">
-                  Transfer ETH, USDC, and native assets directly between Ethereum L1 and Base Mainnet using Coinbase's official bridge infrastructure.
-                </p>
-
-                <div className="w-full bg-black/30 border border-white/5 rounded-2xl p-4 mb-6 flex flex-col gap-2.5 text-xs text-zinc-300">
-                  <div className="flex justify-between items-center">
-                    <span className="text-zinc-500">Destination Network</span>
-                    <span className="font-bold text-[#01C38E] flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#01C38E]" /> Base Mainnet (8453)
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center border-t border-white/5 pt-2">
-                    <span className="text-zinc-500">Bridge Provider</span>
-                    <span className="font-bold text-white font-mono text-xs">superbridge.app</span>
-                  </div>
-                  <div className="flex justify-between items-center border-t border-white/5 pt-2">
-                    <span className="text-zinc-500">Security</span>
-                    <span className="font-bold text-white">OP Stack & Base Native Bridge</span>
-                  </div>
-                </div>
-
-                <a
-                  href="https://superbridge.app/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-extrabold py-4 rounded-2xl transition-all text-sm flex items-center justify-center gap-2 shadow-xl shadow-[#01C38E]/30 active:scale-[0.98] cursor-pointer"
-                >
-                  <Zap className="h-4 w-4" />
-                  Launch Superbridge <ExternalLink className="h-4 w-4" />
-                </a>
-              </div>
+              <BridgeWidget />
+              <p className="text-[11px] text-zinc-500 text-center max-w-sm">
+                Routes are quoted live by the bridge network. Check the destination chain, token and amount before you confirm in your wallet. Bridge transfers are irreversible once submitted.
+              </p>
+              <a
+                href="https://superbridge.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                Prefer the native Base bridge? Open Superbridge <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
           </div>
         ) : activeTab === "portfolio" ? (
           /* Portfolio Tab */
           <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
             {/* Header / Net Worth Banner */}
-            <div className="bg-gradient-to-r from-[#0f172a] via-[#131c31] to-[#0f172a] border border-white/[0.08] rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden">
+            <div className="bg-gradient-to-r from-[#080d12] via-[#131c31] to-[#080d12] border border-white/[0.08] rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-[#01C38E]/10 rounded-full blur-3xl pointer-events-none" />
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs text-zinc-400 font-semibold uppercase tracking-wider">Total Portfolio Value</span>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/30">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/30">
                     Live Tracker
                   </span>
                 </div>
-                <div className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                <div className="text-3xl sm:text-4xl font-semibold tracking-tight text-white tracking-tight">
                   {isConnected ? `$${(parseFloat(balanceData?.formatted || "0") * 3300).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "$0.00"}
                 </div>
                 <div className="text-xs text-zinc-500 mt-1 font-mono">
@@ -2435,7 +2392,7 @@ export default function Home() {
               {!isConnected ? (
                 <button
                   onClick={() => setShowConnectModal(true)}
-                  className="px-6 py-3 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] text-white font-extrabold text-xs transition-all shadow-lg shadow-[#01C38E]/20 flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-3 rounded-2xl btn-primary font-semibold text-xs transition-all shadow-none flex items-center gap-2 cursor-pointer"
                 >
                   <Wallet className="h-4 w-4" /> Connect Wallet
                 </button>
@@ -2443,7 +2400,7 @@ export default function Home() {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setActiveTab("swap")}
-                    className="px-5 py-2.5 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold text-xs transition-all shadow-md shadow-[#01C38E]/20 flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2.5 rounded-2xl btn-primary font-semibold text-xs transition-all shadow-none flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRightLeft className="h-3.5 w-3.5" /> Swap
                   </button>
@@ -2452,42 +2409,42 @@ export default function Home() {
             </div>
 
             {/* Portfolio Insights Card */}
-            <div className="bg-gradient-to-br from-[#01C38E]/10 via-[#0c1322] to-[#0f172a] border border-[#01C38E]/30 rounded-3xl p-6 backdrop-blur-2xl shadow-xl flex flex-col gap-4">
+            <div className="bg-gradient-to-br from-[#01C38E]/10 via-[#0c1322] to-[#080d12] border border-[#01C38E]/30 rounded-3xl p-6 backdrop-blur-2xl shadow-xl flex flex-col gap-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-[#01C38E]/20 text-[#01C38E]">
                     <TrendingUp className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-white text-base">Portfolio Insights</h3>
+                    <h3 className="font-semibold text-white text-base">Portfolio Insights</h3>
                     <p className="text-xs text-zinc-400">Real-time asset allocation & rebalancing advice</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <span className="text-xs text-zinc-500 block">Health Score</span>
-                  <span className="text-lg font-black text-[#01C38E]">92 / 100</span>
+                  <span className="text-lg font-semibold tracking-tight text-[#01C38E]">92 / 100</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-black/40 border border-white/5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#01C38E]">
+                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#01C38E]">
                     <TrendingUp className="h-3.5 w-3.5" /> Yield Opportunity
                   </div>
                   <p className="text-xs text-zinc-300 leading-relaxed">
                     Deploy unpooled USDC/EURC into Aerodrome StableSwap to earn automated 0.1% deposit yield.
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-black/40 border border-white/5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <ShieldCheck className="h-3.5 w-3.5 text-[#01C38E]" /> Security Audit
                   </div>
                   <p className="text-xs text-zinc-300 leading-relaxed">
                     Portfolio is 100% non-custodial on Base L2 with zero security or honeypot risks.
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-black/40 border border-white/5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <Zap className="h-3.5 w-3.5 text-[#01C38E]" /> Speed & Gas
                   </div>
                   <p className="text-xs text-zinc-300 leading-relaxed">
@@ -2498,25 +2455,25 @@ export default function Home() {
             </div>
 
             {/* Token Asset Balances Table */}
-            <div className="bg-[#0f172a]/90 border border-white/[0.08] rounded-3xl p-6 backdrop-blur-2xl shadow-xl">
+            <div className="card rounded-3xl p-6 backdrop-blur-2xl shadow-xl">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-extrabold text-white text-base">Token Balances</h3>
+                <h3 className="font-semibold text-white text-base">Token Balances</h3>
                 <span className="text-xs text-zinc-500">{allTokens.length} Tokens Tracked</span>
               </div>
 
               <div className="space-y-2">
                 {allTokens.map((t) => (
-                  <div key={`port-${t.symbol}`} className="flex items-center justify-between p-3.5 rounded-2xl bg-black/30 border border-white/5 hover:border-white/10 transition-all">
+                  <div key={`port-${t.symbol}`} className="flex items-center justify-between p-3.5 rounded-2xl field hover:border-white/10 transition-all">
                     <div className="flex items-center gap-3">
                       <TokenIcon symbol={t.symbol} image={t.image} className="w-8 h-8 rounded-full" />
                       <div>
-                        <div className="font-bold text-white text-sm">{t.symbol}</div>
+                        <div className="font-semibold text-white text-sm">{t.symbol}</div>
                         <div className="text-xs text-zinc-500">{t.name}</div>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className="font-bold text-white text-sm">
+                      <div className="font-semibold text-white text-sm">
                         {t.symbol === "ETH" && isConnected && balanceData
                           ? parseFloat(balanceData.formatted || "0").toFixed(4)
                           : "0.00"} {t.symbol}
@@ -2541,15 +2498,15 @@ export default function Home() {
       {/* Deposit / Remove Liquidity Modal */}
       {showPoolModal && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setShowPoolModal(false)} />
-          <div className="relative bg-[#0f172a] border border-white/10 rounded-3xl shadow-2xl w-full max-w-[460px] p-6 z-10">
+          <div className="absolute inset-0 bg-[#03070b]/75 backdrop-blur-md" onClick={() => setShowPoolModal(false)} />
+          <div className="relative card rounded-[28px] w-full max-w-[460px] p-6 z-10">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="flex -space-x-2">
                   {poolTokenA.image && <img src={poolTokenA.image} className="w-6 h-6 rounded-full border border-black" />}
                   {poolTokenB.image && <img src={poolTokenB.image} className="w-6 h-6 rounded-full border border-black" />}
                 </div>
-                <span className="font-extrabold text-lg text-white">{poolTokenA.symbol} / {poolTokenB.symbol} Pool</span>
+                <span className="font-semibold text-lg text-white">{poolTokenA.symbol} / {poolTokenB.symbol} Pool</span>
               </div>
               <button onClick={() => setShowPoolModal(false)} className="p-1 text-zinc-400 hover:text-white hover:bg-white/10 rounded-xl transition-all">
                 <X className="h-5 w-5" />
@@ -2557,18 +2514,18 @@ export default function Home() {
             </div>
 
             {/* Sub-Toggle Mode */}
-            <div className="flex bg-black/40 p-1 rounded-xl mb-4 border border-white/5">
+            <div className="flex bg-white/[0.03] p-1 rounded-xl mb-4 border border-white/[0.06]">
               <button
                 onClick={() => { setLiquidityMode("add"); setError(""); setTxHash(""); }}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                  liquidityMode === "add" ? "bg-[#01C38E] text-white shadow-md shadow-[#01C38E]/20" : "text-zinc-400 hover:text-white"
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                  liquidityMode === "add" ? "bg-[#01C38E] text-[#03150f] shadow-none" : "text-zinc-400 hover:text-white"
                 }`}
               >
                 + Deposit Liquidity
               </button>
               <button
                 onClick={() => { setLiquidityMode("remove"); setError(""); setTxHash(""); }}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                   liquidityMode === "remove" ? "bg-red-500/80 text-white shadow-md shadow-red-500/20" : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -2579,7 +2536,7 @@ export default function Home() {
             {liquidityMode === "add" ? (
               <>
                 {/* Deposit Token A */}
-                <div className="bg-black/30 border border-white/[0.04] rounded-2xl p-4">
+                <div className="field rounded-2xl p-4">
                   <div className="flex justify-between items-center mb-2">
                     <label className="text-xs text-zinc-500 font-medium">Deposit {poolTokenA.symbol}</label>
                     {isConnected && balanceDataA && (
@@ -2589,7 +2546,7 @@ export default function Home() {
                         </span>
                         <button
                           onClick={handleMaxPoolA}
-                          className="text-[#01C38E] hover:text-[#00ab7c] font-black uppercase text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-1.5 py-0.5 rounded transition-all"
+                          className="text-[#01C38E] hover:text-[#12d9a3] font-semibold tracking-tight uppercase text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-1.5 py-0.5 rounded transition-all"
                         >
                           Max
                         </button>
@@ -2604,7 +2561,7 @@ export default function Home() {
                       value={poolAmountA}
                       onFocus={() => setActiveInput("A")}
                       onChange={(e) => { setPoolAmountA(e.target.value); setError(""); setTxHash(""); }}
-                      className="bg-transparent text-[24px] font-bold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="bg-transparent text-[24px] font-semibold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <div className="relative" ref={poolADDRef}>
                       <button
@@ -2612,11 +2569,11 @@ export default function Home() {
                         className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 pl-2 pr-2.5 py-1.5 rounded-full transition-colors shrink-0"
                       >
                         {poolTokenA.image && <img src={poolTokenA.image} alt="" className="w-5 h-5 rounded-full" />}
-                        <span className="font-bold text-sm">{poolTokenA.symbol}</span>
+                        <span className="font-semibold text-sm">{poolTokenA.symbol}</span>
                         <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
                       </button>
                       {showPoolADD && (
-                        <div className="absolute right-0 mt-2 w-44 bg-[#0c1222] border border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden py-1">
+                        <div className="absolute right-0 mt-2 w-44 card rounded-2xl z-50 overflow-hidden py-1">
                           {SUPPORTED_TOKENS.map((t) => (
                             <button key={`pa-${t.symbol}`} onClick={() => selectPoolA(t)}
                               className="flex items-center gap-2.5 w-full px-3 py-2.5 hover:bg-white/5 text-left text-sm">
@@ -2633,13 +2590,13 @@ export default function Home() {
 
                 {/* Plus Icon */}
                 <div className="flex justify-center -my-3 relative z-10">
-                  <div className="w-9 h-9 rounded-full bg-[#13141c] border-[3px] border-[#0f172a] flex items-center justify-center">
-                    <span className="text-zinc-400 font-extrabold text-sm">+</span>
+                  <div className="w-9 h-9 rounded-full bg-[#121b24] border-4 border-[#0d141b] flex items-center justify-center">
+                    <span className="text-zinc-400 font-semibold text-sm">+</span>
                   </div>
                 </div>
 
                 {/* Deposit Token B */}
-                <div className="bg-black/30 border border-white/[0.04] rounded-2xl p-4 mt-1">
+                <div className="field rounded-2xl p-4 mt-1">
                   <div className="flex justify-between items-center mb-2">
                     <label className="text-xs text-zinc-500 font-medium">Deposit {poolTokenB.symbol}</label>
                     {isConnected && balanceDataB && (
@@ -2649,7 +2606,7 @@ export default function Home() {
                         </span>
                         <button
                           onClick={handleMaxPoolB}
-                          className="text-[#01C38E] hover:text-[#00ab7c] font-black uppercase text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-1.5 py-0.5 rounded transition-all"
+                          className="text-[#01C38E] hover:text-[#12d9a3] font-semibold tracking-tight uppercase text-[10px] bg-[#01C38E]/10 hover:bg-[#01C38E]/20 px-1.5 py-0.5 rounded transition-all"
                         >
                           Max
                         </button>
@@ -2664,7 +2621,7 @@ export default function Home() {
                       value={poolAmountB}
                       onFocus={() => setActiveInput("B")}
                       onChange={(e) => { setPoolAmountB(e.target.value); setError(""); setTxHash(""); }}
-                      className="bg-transparent text-[24px] font-bold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="bg-transparent text-[24px] font-semibold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <div className="relative" ref={poolBDDRef}>
                       <button
@@ -2672,11 +2629,11 @@ export default function Home() {
                         className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 pl-2 pr-2.5 py-1.5 rounded-full transition-colors shrink-0"
                       >
                         {poolTokenB.image && <img src={poolTokenB.image} alt="" className="w-5 h-5 rounded-full" />}
-                        <span className="font-bold text-sm">{poolTokenB.symbol}</span>
+                        <span className="font-semibold text-sm">{poolTokenB.symbol}</span>
                         <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
                       </button>
                       {showPoolBDD && (
-                        <div className="absolute right-0 mt-2 w-44 bg-[#0c1222] border border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden py-1">
+                        <div className="absolute right-0 mt-2 w-44 card rounded-2xl z-50 overflow-hidden py-1">
                           {SUPPORTED_TOKENS.map((t) => (
                             <button key={`pb-${t.symbol}`} onClick={() => selectPoolB(t)}
                               className="flex items-center gap-2.5 w-full px-3 py-2.5 hover:bg-white/5 text-left text-sm">
@@ -2693,12 +2650,12 @@ export default function Home() {
               </>
             ) : (
               /* Remove Liquidity Form */
-              <div className="bg-black/30 border border-white/[0.04] rounded-2xl p-4">
+              <div className="field rounded-2xl p-4">
                 <div className="flex justify-between items-center mb-3">
                   <label className="text-xs text-zinc-400 font-medium">Pool LP Balance</label>
                   {isConnected && lpBalanceData !== undefined && (
                     <div className="text-[11px] text-zinc-400">
-                      Your Balance: <span className="font-bold text-[#01C38E]">{parseFloat(fmtAmt(lpBalanceData as bigint, 18)).toFixed(6)} LP</span>
+                      Your Balance: <span className="font-semibold text-[#01C38E]">{parseFloat(fmtAmt(lpBalanceData as bigint, 18)).toFixed(6)} LP</span>
                     </div>
                   )}
                 </div>
@@ -2710,7 +2667,7 @@ export default function Home() {
                   placeholder="0.0"
                   value={removeLpAmount}
                   onChange={(e) => { setRemoveLpAmount(e.target.value); setError(""); setTxHash(""); }}
-                  className="bg-transparent text-[24px] font-bold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none mb-3"
+                  className="bg-transparent text-[24px] font-semibold text-white outline-none w-full placeholder-zinc-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none mb-3"
                 />
 
                 {/* Percentage Shortcuts */}
@@ -2745,7 +2702,7 @@ export default function Home() {
               <div className="mt-3 flex items-start gap-2 text-xs text-green-400 bg-green-500/10 border border-green-500/15 p-3 rounded-xl">
                 <Check className="h-4 w-4 shrink-0 mt-0.5" />
                 <div className="flex flex-col gap-1">
-                  <span className="font-bold">Transaction Submitted!</span>
+                  <span className="font-semibold">Transaction Submitted!</span>
                   <a
                     href={`https://basescan.org/tx/${txHash}`}
                     target="_blank"
@@ -2763,7 +2720,7 @@ export default function Home() {
               {!isConnected ? (
                 <button
                   onClick={() => setShowConnectModal(true)}
-                  className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#01C38E]/30 active:scale-[0.98]"
+                  className="w-full btn-primary font-semibold py-4 rounded-2xl transition-all text-sm flex items-center justify-center gap-2 shadow-none active:scale-[0.98]"
                 >
                   <Wallet className="h-4 w-4" />
                   Connect Wallet
@@ -2771,20 +2728,20 @@ export default function Home() {
               ) : chain?.id !== 8453 ? (
                 <button
                   onClick={() => switchChain({ chainId: 8453 })}
-                  className="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-4 rounded-2xl transition-all text-sm shadow-lg shadow-yellow-600/30 active:scale-[0.98]"
+                  className="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-semibold py-4 rounded-2xl transition-all text-sm shadow-none active:scale-[0.98]"
                 >
                   Switch Network to Base
                 </button>
               ) : liquidityMode === "add" ? (
                 !poolAmountA || Number(poolAmountA) <= 0 || !poolAmountB || Number(poolAmountB) <= 0 ? (
-                  <button disabled className="w-full bg-white/5 border border-white/10 text-zinc-500 font-bold py-4 rounded-2xl cursor-not-allowed text-sm">
+                  <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-zinc-500 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                     Enter amounts
                   </button>
                 ) : !isApprovedA ? (
                   <button
                     onClick={handleApproveA}
                     disabled={isApproving}
-                    className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-[#01C38E]/30 active:scale-[0.98] disabled:opacity-60"
+                    className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving...</> : `Approve ${poolTokenA.symbol}`}
                   </button>
@@ -2792,7 +2749,7 @@ export default function Home() {
                   <button
                     onClick={handleApproveB}
                     disabled={isApproving}
-                    className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-[#01C38E]/30 active:scale-[0.98] disabled:opacity-60"
+                    className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving...</> : `Approve ${poolTokenB.symbol}`}
                   </button>
@@ -2800,21 +2757,21 @@ export default function Home() {
                   <button
                     onClick={handleAddLiquidity}
                     disabled={isSwapping}
-                    className="w-full bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-[#01C38E]/30 active:scale-[0.98] disabled:opacity-60"
+                    className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isSwapping ? <><Loader2 className="h-4 w-4 animate-spin" /> Depositing...</> : "Add Liquidity"}
                   </button>
                 )
               ) : (
                 !removeLpAmount || Number(removeLpAmount) <= 0 ? (
-                  <button disabled className="w-full bg-white/5 border border-white/10 text-zinc-500 font-bold py-4 rounded-2xl cursor-not-allowed text-sm">
+                  <button disabled className="w-full bg-white/[0.04] border border-white/[0.07] text-zinc-500 font-medium h-14 rounded-2xl cursor-not-allowed text-[15px]">
                     Enter LP amount
                   </button>
                 ) : !isLpApproved ? (
                   <button
                     onClick={handleApproveLP}
                     disabled={isApproving}
-                    className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-red-500/30 active:scale-[0.98] disabled:opacity-60"
+                    className="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-red-500/30 active:scale-[0.98] disabled:opacity-60"
                   >
                     {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving LP...</> : "Approve LP Token"}
                   </button>
@@ -2822,7 +2779,7 @@ export default function Home() {
                   <button
                     onClick={handleRemoveLiquidity}
                     disabled={isSwapping}
-                    className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-red-500/30 active:scale-[0.98] disabled:opacity-60"
+                    className="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-red-500/30 active:scale-[0.98] disabled:opacity-60"
                   >
                     {isSwapping ? <><Loader2 className="h-4 w-4 animate-spin" /> Withdrawing...</> : "Remove Liquidity"}
                   </button>
@@ -2833,72 +2790,36 @@ export default function Home() {
         </div>
       )}
 
-      {/* Native Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0c1222]/95 border-t border-white/10 backdrop-blur-xl px-2 py-2 flex items-center justify-around shadow-2xl">
-        <button
-          onClick={() => { setActiveTab("home"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "home" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <Sun className="h-5 w-5" />
-          <span className="text-[10px]">Home</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab("swap"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "swap" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <ArrowRightLeft className="h-5 w-5" />
-          <span className="text-[10px]">Swap</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab("liquidity"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "liquidity" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <Droplet className="h-5 w-5" />
-          <span className="text-[10px]">Pools</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab("bridge"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "bridge" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <Layers className="h-5 w-5" />
-          <span className="text-[10px]">Bridge</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab("portfolio"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "portfolio" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <Wallet className="h-5 w-5" />
-          <span className="text-[10px]">Portfolio</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab("ai-agent"); setError(""); setTxHash(""); }}
-          className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTab === "ai-agent" ? "text-[#01C38E] font-extrabold scale-105" : "text-zinc-400 hover:text-white font-medium"
-          }`}
-        >
-          <Bot className="h-5 w-5" />
-          <span className="text-[10px]">AI Agent</span>
-        </button>
+      {/* Mobile bottom navigation */}
+      <nav
+        aria-label="Primary"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#080d12]/90 border-t border-white/[0.06] backdrop-blur-xl px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around"
+      >
+        {([
+          ["home", "Home", Sun],
+          ["swap", "Swap", ArrowRightLeft],
+          ["liquidity", "Pools", Droplet],
+          ["bridge", "Bridge", Layers],
+          ["portfolio", "Portfolio", Wallet],
+          ["ai-agent", "AI Agent", Bot],
+        ] as const).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => { setActiveTab(id); setError(""); setTxHash(""); }}
+            aria-current={activeTab === id ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-1 min-h-[48px] min-w-[52px] px-2 rounded-xl transition-colors cursor-pointer ${
+              activeTab === id ? "text-[#01C38E]" : "text-zinc-500 hover:text-zinc-200"
+            }`}
+          >
+            <Icon className="h-5 w-5" />
+            <span className="text-[10px] font-medium">{label}</span>
+          </button>
+        ))}
       </nav>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-5 bg-black/30 pb-20 md:pb-5">
-        <div className="max-w-5xl mx-auto px-4 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/[0.06] py-5 pb-24 md:pb-5">
+        <div className="max-w-5xl mx-auto px-4 text-center text-xs text-zinc-500">
           © 2026 GMDEXAI · Powered by Base & Aerodrome V2
         </div>
       </footer>
@@ -2908,7 +2829,7 @@ export default function Home() {
         href="https://x.com/earnadvise"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-20 sm:bottom-4 left-4 z-40 w-9 h-9 rounded-lg bg-[#0c1222]/90 hover:bg-[#151e33] border border-white/10 hover:border-white/25 flex items-center justify-center text-zinc-400 hover:text-white shadow-xl backdrop-blur-md transition-all group cursor-pointer"
+        className="fixed bottom-20 sm:bottom-4 left-4 z-40 w-9 h-9 rounded-lg bg-[#0d141b]/90 hover:bg-[#151e33] border border-white/10 hover:border-white/25 flex items-center justify-center text-zinc-400 hover:text-white shadow-xl backdrop-blur-md transition-all group cursor-pointer"
         title="Follow on X (@earnadvise)"
       >
         <svg className="w-4 h-4 fill-current transition-transform duration-200 group-hover:scale-110" viewBox="0 0 24 24">
@@ -2919,11 +2840,11 @@ export default function Home() {
       {/* Connect Modal (Rendered at root level to prevent clipping by header backdrop-blur spec) */}
       {showConnectModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowConnectModal(false)} />
-          <div className="relative bg-[#0c1222] border border-white/10 rounded-3xl shadow-2xl w-full max-w-sm p-6">
+          <div className="absolute inset-0 bg-[#03070b]/70 backdrop-blur-sm" onClick={() => setShowConnectModal(false)} />
+          <div className="relative card rounded-[28px] w-full max-w-sm p-6">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-lg font-bold text-white">Connect Wallet</h2>
+                <h2 className="text-lg font-semibold text-white">Connect Wallet</h2>
                 <p className="text-sm text-zinc-500">Choose your wallet</p>
               </div>
               <button onClick={() => setShowConnectModal(false)} className="p-1 hover:bg-white/10 rounded-lg transition-colors">
@@ -2960,15 +2881,15 @@ export default function Home() {
                   if (cbConn) connect({ connector: cbConn }, { onSuccess: () => setShowConnectModal(false) });
                   else connect({ connector: connectors[0] }, { onSuccess: () => setShowConnectModal(false) });
                 }}
-                className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#01C38E]/40 rounded-2xl transition-all duration-200 group cursor-pointer text-left"
+                className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 card-hover rounded-2xl transition-all duration-200 group cursor-pointer text-left"
               >
                 <div className="h-10 w-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0 text-xl">
                   🔵
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm flex items-center gap-1.5">
+                  <p className="text-white font-semibold text-sm flex items-center gap-1.5">
                     Coinbase Wallet
-                    <span className="text-[10px] bg-[#01C38E]/20 text-[#01C38E] font-extrabold px-2 py-0.5 rounded-full">Passkey</span>
+                    <span className="text-[10px] bg-[#01C38E]/20 text-[#01C38E] font-semibold px-2 py-0.5 rounded-full">Passkey</span>
                   </p>
                   <p className="text-zinc-400 text-xs">Instant FaceID & Smart Wallet</p>
                 </div>
@@ -3006,7 +2927,7 @@ export default function Home() {
                   🦊
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm">MetaMask</p>
+                  <p className="text-white font-semibold text-sm">MetaMask</p>
                   <p className="text-zinc-400 text-xs">Mobile App & Browser Extension</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
@@ -3038,13 +2959,13 @@ export default function Home() {
                 }}
                 className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-500/40 rounded-2xl transition-all duration-200 group cursor-pointer text-left"
               >
-                <div className="h-10 w-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center flex-shrink-0 text-xl font-black text-cyan-400">
+                <div className="h-10 w-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center flex-shrink-0 text-xl font-semibold tracking-tight text-cyan-400">
                   💠
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm flex items-center gap-1.5">
+                  <p className="text-white font-semibold text-sm flex items-center gap-1.5">
                     Bitget Wallet
-                    <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-extrabold px-1.5 py-0.5 rounded">Direct App</span>
+                    <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-semibold px-1.5 py-0.5 rounded">Direct App</span>
                   </p>
                   <p className="text-zinc-400 text-xs">Opens Bitget Wallet app directly</p>
                 </div>
@@ -3081,7 +3002,7 @@ export default function Home() {
                   🛡️
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm">Trust Wallet</p>
+                  <p className="text-white font-semibold text-sm">Trust Wallet</p>
                   <p className="text-zinc-400 text-xs">Opens Trust Wallet app directly</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
@@ -3113,11 +3034,11 @@ export default function Home() {
                 }}
                 className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/30 rounded-2xl transition-all duration-200 group cursor-pointer text-left"
               >
-                <div className="h-10 w-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0 text-xl font-bold text-white">
+                <div className="h-10 w-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0 text-xl font-semibold text-white">
                   ⬛
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm">OKX Wallet</p>
+                  <p className="text-white font-semibold text-sm">OKX Wallet</p>
                   <p className="text-zinc-400 text-xs">Opens OKX Wallet app directly</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
@@ -3130,13 +3051,13 @@ export default function Home() {
                   const injConn = connectors.find(c => c.id.toLowerCase().includes("injected")) || connectors[0];
                   if (injConn) connect({ connector: injConn }, { onSuccess: () => setShowConnectModal(false) });
                 }}
-                className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#01C38E]/40 rounded-2xl transition-all duration-200 group cursor-pointer text-left"
+                className="flex items-center gap-3.5 w-full p-3.5 bg-white/5 hover:bg-white/10 border border-white/10 card-hover rounded-2xl transition-all duration-200 group cursor-pointer text-left"
               >
                 <div className="h-10 w-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0 text-xl">
                   🐰
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-bold text-sm">Rabby / Injected Provider</p>
+                  <p className="text-white font-semibold text-sm">Rabby / Injected Provider</p>
                   <p className="text-zinc-400 text-xs">Browser extension or in-app Web3</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
@@ -3149,12 +3070,12 @@ export default function Home() {
       {/* ─── Slippage & Transaction Settings Modal (Option 4) ─── */}
       {showSettingsModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowSettingsModal(false)} />
-          <div className="relative bg-[#0c1222] border border-white/10 rounded-3xl shadow-2xl w-full max-w-sm p-6 text-white">
+          <div className="absolute inset-0 bg-[#03070b]/70 backdrop-blur-sm" onClick={() => setShowSettingsModal(false)} />
+          <div className="relative card rounded-[28px] w-full max-w-sm p-6 text-white">
             <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
               <div className="flex items-center gap-2">
                 <Settings className="h-5 w-5 text-[#01C38E]" />
-                <h2 className="text-lg font-bold">Swap Settings</h2>
+                <h2 className="text-lg font-semibold">Swap Settings</h2>
               </div>
               <button onClick={() => setShowSettingsModal(false)} className="p-1 hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
                 <X className="h-5 w-5 text-zinc-400" />
@@ -3169,9 +3090,9 @@ export default function Home() {
                   <button
                     key={val}
                     onClick={() => { setSlippage(val); setCustomSlippage(""); }}
-                    className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                    className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                       slippage === val && !customSlippage
-                        ? "bg-[#01C38E] border-[#01C38E] text-white shadow-lg shadow-[#01C38E]/20"
+                        ? "bg-[#01C38E] border-[#01C38E] text-white shadow-none"
                         : "bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10"
                     }`}
                   >
@@ -3184,7 +3105,7 @@ export default function Home() {
                     placeholder="Custom"
                     value={customSlippage}
                     onChange={(e) => { setCustomSlippage(e.target.value); }}
-                    className={`w-full py-2 px-2.5 rounded-xl text-xs font-bold bg-white/5 border text-center outline-none transition-all ${
+                    className={`w-full py-2 px-2.5 rounded-xl text-xs font-semibold bg-white/5 border text-center outline-none transition-all ${
                       customSlippage ? "border-[#01C38E] text-[#01C38E]" : "border-white/10 text-white placeholder-zinc-500"
                     }`}
                   />
@@ -3200,21 +3121,21 @@ export default function Home() {
                   type="number"
                   value={deadlineMinutes}
                   onChange={(e) => setDeadlineMinutes(Number(e.target.value) || 20)}
-                  className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none w-24 text-center"
+                  className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none w-24 text-center"
                 />
                 <span className="text-xs text-zinc-400">minutes</span>
               </div>
             </div>
 
             {/* Router info */}
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-4 text-xs space-y-2">
+            <div className="field rounded-2xl p-4 text-xs space-y-2">
               <div className="flex justify-between text-zinc-400">
                 <span>Protocol Treasury Fee</span>
-                <span className="text-[#01C38E] font-bold">0.1%</span>
+                <span className="text-[#01C38E] font-semibold">0.1%</span>
               </div>
               <div className="flex justify-between text-zinc-400">
                 <span>Base Builder Attribution</span>
-                <span className="text-white font-mono font-bold">ERC-8021</span>
+                <span className="text-white font-mono font-semibold">ERC-8021</span>
               </div>
             </div>
           </div>
@@ -3224,10 +3145,10 @@ export default function Home() {
       {/* ─── Token Selector & Custom Token Import Modal (Option 3) ─── */}
       {tokenModalTarget !== null && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setTokenModalTarget(null)} />
-          <div className="relative bg-[#0c1222] border border-white/10 rounded-3xl shadow-2xl w-full max-w-md p-6 text-white max-h-[85vh] flex flex-col">
+          <div className="absolute inset-0 bg-[#03070b]/70 backdrop-blur-sm" onClick={() => setTokenModalTarget(null)} />
+          <div className="relative card rounded-[28px] w-full max-w-md p-6 text-white max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-              <h2 className="text-lg font-bold">Select Token</h2>
+              <h2 className="text-lg font-semibold">Select Token</h2>
               <button onClick={() => setTokenModalTarget(null)} className="p-1 hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
                 <X className="h-5 w-5 text-zinc-400" />
               </button>
@@ -3257,7 +3178,7 @@ export default function Home() {
                     if (tokenModalTarget === "poolB") setPoolTokenB(t);
                     setTokenModalTarget(null);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold transition-all cursor-pointer"
                 >
                   <TokenIcon symbol={t.symbol} image={t.image} className="w-4 h-4 rounded-full" />
                   <span>{t.symbol}</span>
@@ -3270,8 +3191,8 @@ export default function Home() {
               <div className="bg-gradient-to-r from-[#01C38E]/10 to-transparent border border-[#01C38E]/30 rounded-2xl p-4 flex items-center justify-between mb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-sm">{String(customSymbol)}</span>
-                    <span className="text-[10px] bg-[#01C38E]/20 text-[#01C38E] font-bold px-2 py-0.5 rounded">Custom Token</span>
+                    <span className="font-semibold text-white text-sm">{String(customSymbol)}</span>
+                    <span className="text-[10px] bg-[#01C38E]/20 text-[#01C38E] font-semibold px-2 py-0.5 rounded">Custom Token</span>
                   </div>
                   <div className="text-xs text-zinc-400 mt-0.5">{String(customName || "ERC20 Token")} • {Number(customDecimals || 18)} Decimals</div>
                 </div>
@@ -3284,7 +3205,7 @@ export default function Home() {
                     symbol: String(customSymbol),
                     image: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png"
                   })}
-                  className="px-3.5 py-1.5 bg-[#01C38E] hover:bg-[#00ab7c] text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-[#01C38E]/20 cursor-pointer"
+                  className="px-3.5 py-1.5 btn-primary font-semibold text-xs rounded-xl transition-all shadow-none cursor-pointer"
                 >
                   Import
                 </button>
@@ -3318,8 +3239,8 @@ export default function Home() {
                         <TokenIcon symbol={t.symbol} image={t.image} className="w-8 h-8 rounded-full" />
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">{t.symbol}</span>
-                            {isCustom && <span className="text-[9px] bg-white/10 text-zinc-400 font-bold px-1.5 py-0.5 rounded">Custom</span>}
+                            <span className="font-semibold text-white text-sm">{t.symbol}</span>
+                            {isCustom && <span className="text-[9px] bg-white/10 text-zinc-400 font-semibold px-1.5 py-0.5 rounded">Custom</span>}
                           </div>
                           <p className="text-xs text-zinc-500">{t.name}</p>
                         </div>

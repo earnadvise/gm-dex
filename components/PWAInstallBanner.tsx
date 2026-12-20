@@ -61,7 +61,7 @@ export function PWAInstallBanner() {
   return (
     <>
       {/* Floating PWA Install Banner */}
-      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] bg-[#0c1222]/95 border border-[#01C38E]/30 rounded-3xl p-4 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-3 text-white animate-bounce-short">
+      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] card rounded-3xl p-4 flex items-center justify-between gap-3 text-white animate-bounce-short">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#01C38E]/20 border border-[#01C38E]/40 flex items-center justify-center shrink-0">
             <img src="/logo.png" alt="GM DEX" className="w-8 h-8 rounded-xl object-cover" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
@@ -69,8 +69,8 @@ export function PWAInstallBanner() {
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-sm">Install GM DEX App</span>
-              <span className="text-[9px] bg-[#01C38E] text-black font-black px-1.5 py-0.5 rounded">PWA</span>
+              <span className="font-semibold text-sm">Install GM DEX App</span>
+              <span className="text-[9px] bg-[#01C38E] text-black font-semibold tracking-tight px-1.5 py-0.5 rounded">PWA</span>
             </div>
             <p className="text-xs text-zinc-400">Fast, full-screen mobile trading on Base</p>
           </div>
@@ -79,7 +79,7 @@ export function PWAInstallBanner() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleInstallClick}
-            className="px-3.5 py-2 bg-[#01C38E] hover:bg-[#00ab7c] text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-lg shadow-[#01C38E]/20 shrink-0 cursor-pointer"
+            className="px-3.5 py-2 btn-primary font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-none shrink-0 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" /> Install
           </button>
@@ -96,10 +96,10 @@ export function PWAInstallBanner() {
       {/* iOS Installation Instructions Modal */}
       {showIOSModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowIOSModal(false)} />
-          <div className="relative bg-[#0c1222] border border-white/10 rounded-3xl p-6 max-w-xs w-full text-white shadow-2xl">
+          <div className="absolute inset-0 bg-[#03070b]/70 backdrop-blur-sm" onClick={() => setShowIOSModal(false)} />
+          <div className="relative bg-[#0d141b] border border-white/10 rounded-3xl p-6 max-w-xs w-full text-white shadow-2xl">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-base">Install on iPhone / iPad</h3>
+              <h3 className="font-semibold text-base">Install on iPhone / iPad</h3>
               <button onClick={() => setShowIOSModal(false)} className="p-1 hover:bg-white/10 rounded-lg">
                 <X className="h-4 w-4 text-zinc-400" />
               </button>
@@ -118,7 +118,7 @@ export function PWAInstallBanner() {
 
             <button
               onClick={() => setShowIOSModal(false)}
-              className="w-full mt-5 py-2.5 bg-[#01C38E] text-white font-bold text-xs rounded-xl"
+              className="w-full mt-5 py-2.5 bg-[#01C38E] text-[#03150f] font-semibold text-xs rounded-xl"
             >
               Got it!
             </button>

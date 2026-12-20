@@ -685,7 +685,7 @@ export function AIAgentTerminal() {
   return (
     <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 py-1">
       {/* Left 8.5 Cols: Refined Professional Chat Terminal */}
-      <div className="lg:col-span-8 flex flex-col bg-[#0b101d] border border-white/[0.08] rounded-3xl shadow-2xl overflow-hidden h-[660px] relative">
+      <div className="lg:col-span-8 flex flex-col card rounded-[28px] overflow-hidden h-[660px] relative">
         {/* Minimalist Terminal Header */}
         <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0e1424] flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -696,8 +696,8 @@ export function AIAgentTerminal() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm text-white">GM AI Terminal</span>
-                <span className="text-[10px] bg-[#01C38E]/15 text-[#01C38E] border border-[#01C38E]/30 font-mono px-2 py-0.5 rounded-full font-bold">
+                <span className="font-semibold text-sm text-white">GM AI Terminal</span>
+                <span className="text-[10px] bg-[#01C38E]/15 text-[#01C38E] border border-[#01C38E]/30 font-mono px-2 py-0.5 rounded-full font-semibold">
                   ● Base L2
                 </span>
               </div>
@@ -731,7 +731,7 @@ export function AIAgentTerminal() {
                 <div
                   className={`p-4 rounded-2xl whitespace-pre-line ${
                     msg.sender === "user"
-                      ? "bg-[#01C38E] text-white rounded-tr-none font-medium shadow-md shadow-[#01C38E]/15"
+                      ? "bg-[#01C38E] text-[#03150f] rounded-tr-none font-medium shadow-none"
                       : "bg-[#131a2b] border border-white/[0.08] text-zinc-200 rounded-tl-none shadow-sm"
                   }`}
                 >
@@ -741,7 +741,7 @@ export function AIAgentTerminal() {
                   {msg.swapCard && (
                     <div className="mt-3 bg-[#0a0e1a] border border-[#01C38E]/30 rounded-2xl p-4 flex flex-col gap-3 shadow-md">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-bold text-[#01C38E] flex items-center gap-1.5">
+                        <span className="font-semibold text-[#01C38E] flex items-center gap-1.5">
                           <Sparkles className="h-3.5 w-3.5" /> Interactive Token Swap
                         </span>
                         <span className="text-zinc-500 font-mono text-[10px]">Aerodrome V2</span>
@@ -753,7 +753,7 @@ export function AIAgentTerminal() {
                           <span className="text-[10px] text-zinc-400 font-semibold uppercase block mb-1">Sell</span>
                           <div className="flex items-center gap-1.5">
                             <TokenIcon symbol={msg.swapCard.inputToken.symbol} image={msg.swapCard.inputToken.image} className="w-4 h-4 rounded-full" />
-                            <span className="font-extrabold text-white text-sm">
+                            <span className="font-semibold text-white text-sm">
                               {msg.swapCard.amount} {msg.swapCard.inputToken.symbol}
                             </span>
                           </div>
@@ -769,7 +769,7 @@ export function AIAgentTerminal() {
                           <span className="text-[10px] text-zinc-400 font-semibold uppercase block mb-1">Buy (Est.)</span>
                           <div className="flex items-center gap-1.5">
                             <TokenIcon symbol={msg.swapCard.outputToken.symbol} image={msg.swapCard.outputToken.image} className="w-4 h-4 rounded-full" />
-                            <span className="font-extrabold text-[#01C38E] text-sm">
+                            <span className="font-semibold text-[#01C38E] text-sm">
                               {msg.swapCard.estOutput || msg.swapCard.amount} {msg.swapCard.outputToken.symbol}
                             </span>
                           </div>
@@ -780,7 +780,7 @@ export function AIAgentTerminal() {
                       <button
                         disabled={executingMsgId === msg.id}
                         onClick={() => handleDirectSwap(msg.id, msg.swapCard!)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#01C38E] to-[#0A786A] hover:opacity-90 disabled:opacity-50 text-white font-extrabold text-xs transition-all shadow-md shadow-[#01C38E]/20 flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#01C38E] to-[#0A786A] hover:opacity-90 disabled:opacity-50 text-white font-semibold text-xs transition-all shadow-none flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {executingMsgId === msg.id ? (
                           <>
@@ -833,7 +833,7 @@ export function AIAgentTerminal() {
           <button
             onClick={() => handleSend()}
             disabled={!inputMessage.trim()}
-            className="p-2.5 px-3 bg-[#01C38E] hover:bg-[#00ab7c] disabled:opacity-40 disabled:hover:bg-[#01C38E] text-white rounded-xl transition-all shadow-md shadow-[#01C38E]/20 cursor-pointer"
+            className="p-2.5 px-3 bg-[#01C38E] hover:bg-[#12d9a3] disabled:opacity-40 disabled:hover:bg-[#01C38E] text-[#03150f] rounded-xl transition-all shadow-none cursor-pointer"
           >
             <Send className="h-4 w-4" />
           </button>
@@ -846,26 +846,26 @@ export function AIAgentTerminal() {
         <div className="bg-[#0b101d] border border-white/[0.08] rounded-3xl p-5 shadow-xl flex flex-col gap-3">
           <div className="flex items-center gap-2 pb-2.5 border-b border-white/[0.06]">
             <Terminal className="h-4 w-4 text-[#01C38E]" />
-            <h3 className="font-extrabold text-white text-sm">Terminal Connection</h3>
+            <h3 className="font-semibold text-white text-sm">Terminal Connection</h3>
           </div>
 
           <div>
-            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">Wallet Status</span>
+            <span className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider block mb-1">Wallet Status</span>
             <div className="flex items-center gap-2 text-xs font-mono">
               <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-[#01C38E]" : "bg-red-400"}`} />
-              <span className="text-white font-bold">{isConnected ? `Connected (${shortAddr})` : "Disconnected"}</span>
+              <span className="text-white font-semibold">{isConnected ? `Connected (${shortAddr})` : "Disconnected"}</span>
             </div>
           </div>
 
           <div className="border-t border-white/[0.06] pt-2.5">
-            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">Network</span>
+            <span className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider block mb-1">Network</span>
             <span className="text-xs text-zinc-300 font-semibold flex items-center gap-1.5">
               🔵 Base Mainnet (8453)
             </span>
           </div>
 
           <div className="border-t border-white/[0.06] pt-2.5">
-            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">Protocol Routing</span>
+            <span className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider block mb-1">Protocol Routing</span>
             <span className="text-[11px] text-[#01C38E] font-mono truncate block">
               Aerodrome V2 (0.1% Fee)
             </span>
@@ -874,28 +874,28 @@ export function AIAgentTerminal() {
 
         {/* Quick Command Suggestions */}
         <div className="bg-[#0b101d] border border-white/[0.08] rounded-3xl p-5 shadow-xl flex flex-col gap-2">
-          <span className="text-xs font-bold text-white mb-1">⚡ Quick Commands</span>
+          <span className="text-xs font-semibold text-white mb-1">⚡ Quick Commands</span>
           <button
             onClick={() => handleSend("/swap 10 USDC to EURC")}
-            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] hover:border-[#01C38E]/30 text-xs text-zinc-300 hover:text-white transition-all font-mono"
+            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] card-hover text-xs text-zinc-300 hover:text-white transition-all font-mono"
           >
             /swap 10 USDC to EURC
           </button>
           <button
             onClick={() => handleSend("/swap 0.01 ETH to USDC")}
-            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] hover:border-[#01C38E]/30 text-xs text-zinc-300 hover:text-white transition-all font-mono"
+            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] card-hover text-xs text-zinc-300 hover:text-white transition-all font-mono"
           >
             /swap 0.01 ETH to USDC
           </button>
           <button
             onClick={() => handleSend("/balance")}
-            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] hover:border-[#01C38E]/30 text-xs text-zinc-300 hover:text-white transition-all font-mono"
+            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] card-hover text-xs text-zinc-300 hover:text-white transition-all font-mono"
           >
             /balance
           </button>
           <button
             onClick={() => handleSend("/audit BRETT")}
-            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] hover:border-[#01C38E]/30 text-xs text-zinc-300 hover:text-white transition-all font-mono"
+            className="w-full text-left p-2 rounded-xl bg-[#131a2b] hover:bg-[#01C38E]/15 border border-white/[0.04] card-hover text-xs text-zinc-300 hover:text-white transition-all font-mono"
           >
             /audit BRETT
           </button>
