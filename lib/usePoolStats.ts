@@ -112,7 +112,9 @@ export function formatUsd(value: number | null, opts?: { compact?: boolean }): s
 export function formatShare(balance: bigint | undefined, totalSupply: bigint | null): string {
   if (balance === undefined || balance === 0n) return "0.00%";
   if (!totalSupply || totalSupply === 0n) return "--";
-  const bps = Number((balance * 1000000n) / totalSupply) / 10000; // percent with 4 decimals
-  if (bps > 0 && bps < 0.01) return "< 0.01%";
-  return `${bps.toFixed(2)}%`;
+  // Percent scaled by 1e6 so small shares are not truncated to zero.
+  const micro = (balance * 100_000_000n) / totalSupply;
+  const pct = Number(micro) / 1_000_000;
+  if (pct < 0.01) return "< 0.01%";
+  return `${pct.toFixed(2)}%`;
 }

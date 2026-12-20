@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 export interface TxRecord {
   hash: string;
@@ -8,50 +8,61 @@ export interface TxRecord {
 }
 
 const MAX_RECORDS = 25;
+const CHANGE_EVENT = "gmdex:tx-history-changed";
 const keyFor = (address: string) => `gmdex:tx-history:${address.toLowerCase()}`;
 
-function read(address: string | undefined): TxRecord[] {
-  if (!address || typeof window === "undefined") return [];
+function readRaw(address: string | undefined): string {
+  if (!address || typeof window === "undefined") return "[]";
   try {
-    const raw = window.localStorage.getItem(keyFor(address));
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return window.localStorage.getItem(keyFor(address)) ?? "[]";
   } catch {
-    return [];
+    return "[]";
   }
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
+function write(address: string, records: TxRecord[] | null) {
+  try {
+    if (records === null) window.localStorage.removeItem(keyFor(address));
+    else window.localStorage.setItem(keyFor(address), JSON.stringify(records));
+  } catch {
+    // Storage can be unavailable (private mode). History is optional, so ignore.
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Per-wallet activity list kept in this browser only. It never leaves the device. */
 export function useTxHistory(address: string | undefined) {
-  const [records, setRecords] = useState<TxRecord[]>([]);
+  const raw = useSyncExternalStore(subscribe, () => readRaw(address), () => "[]");
 
-  useEffect(() => {
-    setRecords(read(address));
-  }, [address]);
+  const records = useMemo<TxRecord[]>(() => {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as TxRecord[]) : [];
+    } catch {
+      return [];
+    }
+  }, [raw]);
 
   const addRecord = useCallback(
     (record: Omit<TxRecord, "timestamp">) => {
       if (!address) return;
-      const current = read(address).filter((r) => r.hash !== record.hash);
-      const next = [{ ...record, timestamp: Date.now() }, ...current].slice(0, MAX_RECORDS);
-      try {
-        window.localStorage.setItem(keyFor(address), JSON.stringify(next));
-      } catch {
-        // Storage can be unavailable (private mode). History is optional, so ignore.
-      }
-      setRecords(next);
+      const current = records.filter((r) => r.hash !== record.hash);
+      write(address, [{ ...record, timestamp: Date.now() }, ...current].slice(0, MAX_RECORDS));
     },
-    [address]
+    [address, records]
   );
 
   const clear = useCallback(() => {
-    if (!address) return;
-    try {
-      window.localStorage.removeItem(keyFor(address));
-    } catch {
-      // ignore
-    }
-    setRecords([]);
+    if (address) write(address, null);
   }, [address]);
 
   return { records, addRecord, clear };

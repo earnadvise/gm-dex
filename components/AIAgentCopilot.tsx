@@ -18,7 +18,7 @@ interface Message {
   action?: {
     type: "swap" | "navigate" | "external";
     label: string;
-    payload?: any;
+    payload?: string | { inputSymbol: string; outputSymbol: string; amount: string };
   };
   timestamp: string;
 }
@@ -299,15 +299,16 @@ export function AIAgentCopilot({ onAutoFillSwap, onNavigateTab, walletConnected,
 
   const handleActionClick = (action: Message["action"]) => {
     if (!action) return;
-    if (action.type === "swap" && action.payload) {
-      onAutoFillSwap(action.payload.inputSymbol, action.payload.outputSymbol, action.payload.amount);
+    const payload = action.payload;
+    if (action.type === "swap" && payload && typeof payload === "object") {
+      onAutoFillSwap(payload.inputSymbol, payload.outputSymbol, payload.amount);
       onNavigateTab("swap");
       setIsOpen(false);
-    } else if (action.type === "navigate" && action.payload) {
-      onNavigateTab(action.payload);
+    } else if (action.type === "navigate" && typeof payload === "string") {
+      onNavigateTab(payload as Parameters<typeof onNavigateTab>[0]);
       setIsOpen(false);
-    } else if (action.type === "external" && action.payload) {
-      window.open(action.payload, "_blank");
+    } else if (action.type === "external" && typeof payload === "string") {
+      window.open(payload, "_blank", "noopener,noreferrer");
     }
   };
 

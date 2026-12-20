@@ -7,6 +7,7 @@ import { appendBuilderCode } from "@/lib/builderCode";
 import { SUPPORTED_TOKENS, Token } from "@/lib/tokens";
 import { TokenIcon } from "@/components/TokenIcon";
 import { useTokenPrices } from "@/lib/useTokenPrices";
+import { SwapConfirm } from "@/components/SwapConfirm";
 import {
   Bot,
   User,
@@ -181,7 +182,7 @@ function parseAmt(val: string, dec: number): bigint {
   if (!val || isNaN(Number(val)) || Number(val) <= 0) return 0n;
   try {
     const parts = val.split(".");
-    let whole = parts[0] || "0";
+    const whole = parts[0] || "0";
     let frac = parts[1] || "";
     if (frac.length > dec) frac = frac.slice(0, dec);
     else frac = frac.padEnd(dec, "0");
@@ -195,6 +196,7 @@ interface SwapCardData {
   inputToken: Token;
   outputToken: Token;
   amount: string;
+  /** Estimated output from live prices. Empty when live prices are not available. */
   estOutput: string;
 }
 
@@ -248,7 +250,26 @@ export function AIAgentTerminal() {
     query: { refetchInterval: 3000 },
   });
 
-  const { prices: livePrices } = useTokenPrices();
+  const { prices: livePrices, isLive: pricesAreLive } = useTokenPrices();
+  const [pendingSwap, setPendingSwap] = useState<{ msgId: string; swap: SwapCardData } | null>(null);
+
+  const AGENT_SLIPPAGE_FLOOR_PCT = 15;
+  const previewSwap = (swap: SwapCardData) => {
+    const inSym = swap.inputToken.symbol.toUpperCase();
+    const outSym = swap.outputToken.symbol.toUpperCase();
+    const rateIn = pricesAreLive ? livePrices[inSym] || livePrices[inSym === "WETH" ? "ETH" : inSym] : undefined;
+    const rateOut = pricesAreLive ? livePrices[outSym] || livePrices[outSym === "WETH" ? "ETH" : outSym] : undefined;
+    const amountNum = parseFloat(swap.amount);
+    const grantTokens = ["ETH", "WETH", "USDC", "USDT", "EURC", "CBBTC"];
+    const isGrant = grantTokens.includes(inSym) && grantTokens.includes(outSym);
+    const est = rateIn && rateOut && amountNum > 0 ? (amountNum * rateIn) / rateOut : null;
+    return {
+      estimatedOut: est !== null ? est.toFixed(6).replace(/\.?0+$/, "") : null,
+      minimumOut: est !== null ? ((est * (100 - AGENT_SLIPPAGE_FLOOR_PCT)) / 100).toFixed(6).replace(/\.?0+$/, "") : null,
+      route: isGrant ? "GMDEXAI Router" : "Aerodrome V2",
+      protocolFee: isGrant ? "0.1%" : "None",
+    };
+  };
 
   const [inputMessage, setInputMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -264,7 +285,7 @@ export function AIAgentTerminal() {
         inputToken: SUPPORTED_TOKENS.find(t => t.symbol === "USDC") || SUPPORTED_TOKENS[1],
         outputToken: SUPPORTED_TOKENS.find(t => t.symbol === "EURC") || SUPPORTED_TOKENS[3],
         amount: "10",
-        estOutput: "9.25",
+        estOutput: "",
       },
       timestamp: "Just now",
     },
@@ -393,8 +414,9 @@ export function AIAgentTerminal() {
       // Estimate output quote for minimum received with 5% safety buffer
       const inSym = inputToken.symbol.toUpperCase();
       const outSym = outputToken.symbol.toUpperCase();
-      const rateIn = livePrices[inSym] || livePrices[inSym === "WETH" ? "ETH" : inSym] || 1.0;
-      const rateOut = livePrices[outSym] || livePrices[outSym === "WETH" ? "ETH" : outSym] || 1.0;
+      const rateIn = pricesAreLive ? livePrices[inSym] || livePrices[inSym === "WETH" ? "ETH" : inSym] : undefined;
+      const rateOut = pricesAreLive ? livePrices[outSym] || livePrices[outSym === "WETH" ? "ETH" : outSym] : undefined;
+      if (!rateIn || !rateOut) throw new Error("Live prices are unavailable right now, so the swap was not sent.");
       const inNum = Number(amountWei) / (10 ** inputToken.decimals);
       const estOutNum = (inNum * rateIn) / rateOut;
       const estOutWei = parseAmt(estOutNum.toFixed(outputToken.decimals), outputToken.decimals);
@@ -469,8 +491,9 @@ export function AIAgentTerminal() {
           timestamp: "Just now",
         },
       ]);
-    } catch (err: any) {
-      console.error(err);
+    } catch (caught: unknown) {
+      const err = caught as { shortMessage?: string; message?: string };
+      console.error(caught);
       const errMsg = err?.shortMessage || err?.message || "Transaction rejected by user.";
       setMessages((prev) => [
         ...prev,
@@ -656,10 +679,10 @@ export function AIAgentTerminal() {
 
       const inSymT = inToken.symbol.toUpperCase();
       const outSymT = outToken.symbol.toUpperCase();
-      const rateIn = livePrices[inSymT] || livePrices[inSymT === "WETH" ? "ETH" : inSymT] || 1.0;
-      const rateOut = livePrices[outSymT] || livePrices[outSymT === "WETH" ? "ETH" : outSymT] || 1.0;
+      const rateIn = pricesAreLive ? livePrices[inSymT] || livePrices[inSymT === "WETH" ? "ETH" : inSymT] : undefined;
+      const rateOut = pricesAreLive ? livePrices[outSymT] || livePrices[outSymT === "WETH" ? "ETH" : outSymT] : undefined;
       const inAmtNum = parseFloat(amount) || 1;
-      const estOut = ((inAmtNum * rateIn) / rateOut).toFixed(4);
+      const estOut = rateIn && rateOut ? ((inAmtNum * rateIn) / rateOut).toFixed(4) : "";
 
       setMessages((prev) => [
         ...prev,
@@ -770,7 +793,7 @@ export function AIAgentTerminal() {
                           <div className="flex items-center gap-1.5">
                             <TokenIcon symbol={msg.swapCard.outputToken.symbol} image={msg.swapCard.outputToken.image} className="w-4 h-4 rounded-full" />
                             <span className="font-semibold text-[#01C38E] text-sm">
-                              {msg.swapCard.estOutput || msg.swapCard.amount} {msg.swapCard.outputToken.symbol}
+                              {msg.swapCard.estOutput ? `${msg.swapCard.estOutput} ${msg.swapCard.outputToken.symbol}` : "Estimate unavailable"}
                             </span>
                           </div>
                         </div>
@@ -779,7 +802,7 @@ export function AIAgentTerminal() {
                       {/* Direct EVM Execution Button */}
                       <button
                         disabled={executingMsgId === msg.id}
-                        onClick={() => handleDirectSwap(msg.id, msg.swapCard!)}
+                        onClick={() => setPendingSwap({ msgId: msg.id, swap: msg.swapCard! })}
                         className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#01C38E] to-[#0A786A] hover:opacity-90 disabled:opacity-50 text-white font-semibold text-xs transition-all shadow-none flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {executingMsgId === msg.id ? (
@@ -790,7 +813,7 @@ export function AIAgentTerminal() {
                         ) : (
                           <>
                             <Zap className="h-3.5 w-3.5" />
-                            <span>Confirm & Execute Swap</span>
+                            <span>Review Swap</span>
                           </>
                         )}
                       </button>
@@ -901,6 +924,22 @@ export function AIAgentTerminal() {
           </button>
         </div>
       </div>
+
+      {pendingSwap && (
+        <SwapConfirm
+          sellAmount={pendingSwap.swap.amount}
+          sellSymbol={pendingSwap.swap.inputToken.symbol}
+          buySymbol={pendingSwap.swap.outputToken.symbol}
+          slippagePct={AGENT_SLIPPAGE_FLOOR_PCT}
+          {...previewSwap(pendingSwap.swap)}
+          onCancel={() => setPendingSwap(null)}
+          onConfirm={() => {
+            const target = pendingSwap;
+            setPendingSwap(null);
+            handleDirectSwap(target.msgId, target.swap);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -170,3 +170,7 @@ Distributed under the MIT License. See `LICENSE` for details.
 ## In-App Bridge
 
 The Bridge tab embeds the LI.FI widget (`components/BridgeWidget.tsx`) so users can move assets between Base and other chains without leaving the app. Defaults work with no configuration. Optionally set `NEXT_PUBLIC_LIFI_INTEGRATOR` to your registered integrator name (defaults to `GMDEXAI`).
+
+## Unit tests
+
+`npm run test:unit` runs fast tests for amount parsing and formatting and pool share maths (`test/*.unit.test.ts`). The Hardhat contract tests are separate.

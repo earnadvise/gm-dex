@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 export const DEFAULT_TOKEN_PRICES: Record<string, number> = {
   ETH: 1885.0,
@@ -27,38 +28,51 @@ const COIN_LLAMA_IDS = [
   "coingecko:virtual-protocol",
 ].join(",");
 
-export function useTokenPrices() {
-  const [prices, setPrices] = useState<Record<string, number>>(DEFAULT_TOKEN_PRICES);
-  const [isLoading, setIsLoading] = useState(false);
-  // True only after a real price response. Until then the numbers below are placeholders and must not be shown as money.
-  const [isLive, setIsLive] = useState(false);
+interface LlamaResponse {
+  coins?: Record<string, { symbol?: string; price?: number }>;
+}
 
-  const fetchPrices = async () => {
-    try {
-      setIsLoading(true);
-      const res = await fetch(`https://coins.llama.fi/prices/current/${COIN_LLAMA_IDS}`);
-      if (!res.ok) throw new Error("Price fetch failed");
-      const data = await res.json();
-      if (data && data.coins) {
-        setIsLive(true);
-        setPrices((prev) => {
-          const newPrices = { ...prev };
-          Object.values(data.coins).forEach((coin: any) => {
-            if (coin.symbol && typeof coin.price === "number") {
-              const sym = coin.symbol.toUpperCase();
-              newPrices[sym] = coin.price;
-              if (sym === "ETH") newPrices["WETH"] = coin.price;
-            }
-          });
-          return newPrices;
-        });
-      }
-    } catch (err) {
-      console.warn("Using fallback token prices:", err);
-    } finally {
-      setIsLoading(false);
+interface DexScreenerResponse {
+  pairs?: Array<{ priceUsd?: string; baseToken?: { symbol?: string } }>;
+}
+
+async function fetchLivePrices(): Promise<Record<string, number>> {
+  const res = await fetch(`https://coins.llama.fi/prices/current/${COIN_LLAMA_IDS}`);
+  if (!res.ok) throw new Error("Price fetch failed");
+  const data = (await res.json()) as LlamaResponse;
+  const next: Record<string, number> = {};
+  Object.values(data.coins ?? {}).forEach((coin) => {
+    if (coin.symbol && typeof coin.price === "number") {
+      const sym = coin.symbol.toUpperCase();
+      next[sym] = coin.price;
+      if (sym === "ETH") next["WETH"] = coin.price;
     }
-  };
+  });
+  if (Object.keys(next).length === 0) throw new Error("Price response was empty");
+  return next;
+}
+
+export function useTokenPrices() {
+  const query = useQuery({
+    queryKey: ["gmdex", "token-prices"],
+    queryFn: fetchLivePrices,
+    refetchInterval: 15000,
+    staleTime: 10000,
+    retry: 1,
+  });
+  const [customPrices, setCustomPrices] = useState<Record<string, number>>({});
+
+  const prices = useMemo(
+    () => ({ ...DEFAULT_TOKEN_PRICES, ...(query.data ?? {}), ...customPrices }),
+    [query.data, customPrices]
+  );
+
+  // True only after a real price response. Until then the numbers above are placeholders and must not be shown as money.
+  const isLive = query.data !== undefined;
+
+  const refetchPrices = useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   const fetchCustomTokenPrice = useCallback(async (tokenAddress: string): Promise<number | null> => {
     if (!tokenAddress || !tokenAddress.startsWith("0x")) return null;
@@ -66,22 +80,20 @@ export function useTokenPrices() {
     try {
       const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${cleanAddr}`);
       if (!res.ok) return null;
-      const data = await res.json();
-      if (data && data.pairs && data.pairs.length > 0) {
-        // Find highest liquidity pair or first pair with priceUsd
-        const validPair = data.pairs.find((p: any) => p.priceUsd && Number(p.priceUsd) > 0) || data.pairs[0];
-        if (validPair && validPair.priceUsd) {
-          const numPrice = parseFloat(validPair.priceUsd);
-          if (!isNaN(numPrice) && numPrice > 0) {
-            const sym = validPair.baseToken?.symbol?.toUpperCase();
-            setPrices((prev) => {
-              const updated = { ...prev };
-              updated[cleanAddr] = numPrice;
-              if (sym) updated[sym] = numPrice;
-              return updated;
-            });
-            return numPrice;
-          }
+      const data = (await res.json()) as DexScreenerResponse;
+      const pairs = data.pairs ?? [];
+      // Prefer the first pair that has a usable USD price
+      const validPair = pairs.find((p) => p.priceUsd && Number(p.priceUsd) > 0) || pairs[0];
+      if (validPair?.priceUsd) {
+        const numPrice = parseFloat(validPair.priceUsd);
+        if (!isNaN(numPrice) && numPrice > 0) {
+          const sym = validPair.baseToken?.symbol?.toUpperCase();
+          setCustomPrices((prev) => {
+            const updated = { ...prev, [cleanAddr]: numPrice };
+            if (sym) updated[sym] = numPrice;
+            return updated;
+          });
+          return numPrice;
         }
       }
     } catch (e) {
@@ -90,12 +102,5 @@ export function useTokenPrices() {
     return null;
   }, []);
 
-  useEffect(() => {
-    fetchPrices();
-    const interval = setInterval(fetchPrices, 15000); // Poll every 15s
-    return () => clearInterval(interval);
-  }, []);
-
-  return { prices, isLive, isLoading, refetchPrices: fetchPrices, fetchCustomTokenPrice };
+  return { prices, isLive, isLoading: query.isFetching, refetchPrices, fetchCustomTokenPrice };
 }
-

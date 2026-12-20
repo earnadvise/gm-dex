@@ -20,7 +20,9 @@ if (vapidPublicKey && vapidPrivateKey) {
   console.warn("VAPID keys not configured. Push notifications will not function.");
 }
 
-function getSubscriptions(): any[] {
+type PushSubscriptionRecord = { endpoint: string; keys?: { p256dh: string; auth: string } } & Record<string, unknown>;
+
+function getSubscriptions(): PushSubscriptionRecord[] {
   if (!fs.existsSync(cacheDir)) {
     fs.mkdirSync(cacheDir, { recursive: true });
   }
@@ -39,7 +41,7 @@ function getSubscriptions(): any[] {
   }
 }
 
-function saveSubscriptions(subscriptions: any[]) {
+function saveSubscriptions(subscriptions: PushSubscriptionRecord[]) {
   if (!fs.existsSync(cacheDir)) {
     fs.mkdirSync(cacheDir, { recursive: true });
   }
@@ -88,8 +90,9 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("API error in push notification route:", error);
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: message || "Internal Server Error" }, { status: 500 });
   }
 }

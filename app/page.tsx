@@ -1,30 +1,25 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import dynamic from "next/dynamic";
 import { useAccount, useConnect, useDisconnect, useSendTransaction, useReadContract, useWriteContract, useSwitchChain, useBalance, usePublicClient } from "wagmi";
 import { encodeFunctionData, Hex, maxUint256 } from "viem";
 import { appendBuilderCode, BUILDER_CODE } from "@/lib/builderCode";
-import { SUPPORTED_TOKENS } from "@/lib/tokens";
+import { SUPPORTED_TOKENS, type Token } from "@/lib/tokens";
 import { TokenIcon } from "@/components/TokenIcon";
 import { AIAgentCopilot } from "@/components/AIAgentCopilot";
 import { AIAgentTerminal } from "@/components/AIAgentTerminal";
 
-// The bridge widget is large and browser-only, so it loads on demand when the Bridge tab opens.
-const BridgeWidget = dynamic(() => import("@/components/BridgeWidget"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full max-w-[480px] h-[420px] card rounded-[28px] flex items-center justify-center text-sm text-zinc-400">
-      <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading bridge...
-    </div>
-  ),
-});
 import { useTokenPrices } from "@/lib/useTokenPrices";
 import { usePoolStats, formatUsd, formatShare } from "@/lib/usePoolStats";
 import { usePortfolio } from "@/lib/usePortfolio";
+import { parseAmt, fmtAmt } from "@/lib/amounts";
 import { useTxHistory } from "@/lib/useTxHistory";
 import { SwapDetails } from "@/components/SwapDetails";
 import { TxHistory } from "@/components/TxHistory";
+import { PriceChart } from "@/components/PriceChart";
+import { HomeTab } from "@/components/tabs/HomeTab";
+import { BridgeTab } from "@/components/tabs/BridgeTab";
+import { PortfolioTab } from "@/components/tabs/PortfolioTab";
 import {
   ArrowRightLeft,
   ArrowRight,
@@ -487,28 +482,6 @@ const ROUTER_ABI = [
 ] as const;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function parseAmt(amount: string, decimals: number): bigint {
-  if (!amount || isNaN(Number(amount))) return 0n;
-  try {
-    const [integer, frac = ""] = amount.split(".");
-    const trimmed = frac.length > decimals ? frac.slice(0, decimals) : frac.padEnd(decimals, "0");
-    return BigInt(integer + trimmed);
-  } catch {
-    return 0n;
-  }
-}
-
-function fmtAmt(amount: bigint, decimals: number): string {
-  try {
-    const s = amount.toString().padStart(decimals + 1, "0");
-    const integer = s.slice(0, -decimals);
-    const fraction = s.slice(-decimals).replace(/0+$/, "");
-    return fraction ? `${integer}.${fraction}` : integer;
-  } catch {
-    return "0";
-  }
-}
-
 const ALLOWED_WALLETS = ["coinbase", "metamask", "rabby", "injected"];
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -530,7 +503,7 @@ export default function Home() {
 
     if (isCoinbase || isMetaMask) return true;
     if (isInjected) {
-      return typeof window !== "undefined" && typeof (window as any).ethereum !== "undefined";
+      return typeof window !== "undefined" && typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined";
     }
     return false;
   });
@@ -569,7 +542,7 @@ export default function Home() {
 
   // Custom Token & Token Modal State (Option 3)
   const [tokenSearchQuery, setTokenSearchQuery] = useState("");
-  const [customTokens, setCustomTokens] = useState<any[]>([]);
+  const [customTokens, setCustomTokens] = useState<Token[]>([]);
   const [tokenModalTarget, setTokenModalTarget] = useState<"input" | "output" | "poolA" | "poolB" | null>(null);
 
   // Load custom tokens from localStorage
@@ -611,7 +584,7 @@ export default function Home() {
     query: { enabled: !!searchAddr },
   });
 
-  const handleImportToken = (newTok: any) => {
+  const handleImportToken = (newTok: Token) => {
     const updated = [...customTokens, newTok];
     setCustomTokens(updated);
     try {
@@ -1037,7 +1010,8 @@ export default function Home() {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
       }
       await refetchAllowance();
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Approval failed.");
     }
   };
@@ -1195,7 +1169,8 @@ export default function Home() {
       setTxHash(tx);
       addTxRecord({ hash: tx, kind: "Swap", summary: `${amount} ${inputToken.symbol} to ${outputToken.symbol}` });
       setAmount("");
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Swap failed.");
     }
   };
@@ -1470,7 +1445,8 @@ export default function Home() {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
       }
       await refetchLpAllowance();
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "LP Approval failed.");
     }
   };
@@ -1538,7 +1514,8 @@ export default function Home() {
       setTimeout(fastRefetch, 1000);
       setTimeout(fastRefetch, 2500);
       setTimeout(fastRefetch, 5000);
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Remove Liquidity failed.");
     }
   };
@@ -1561,7 +1538,8 @@ export default function Home() {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
       }
       await refetchAllowanceA();
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Token A approval failed.");
     }
   };
@@ -1581,7 +1559,8 @@ export default function Home() {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
       }
       await refetchAllowanceB();
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Token B approval failed.");
     }
   };
@@ -1658,7 +1637,8 @@ export default function Home() {
       setTimeout(fastRefetch, 1000);
       setTimeout(fastRefetch, 2500);
       setTimeout(fastRefetch, 5000);
-    } catch (e: any) {
+    } catch (eRaw: unknown) {
+      const e = eRaw as { shortMessage?: string; message?: string };
       setError(e?.shortMessage || e?.message || "Add Liquidity failed.");
     }
   };
@@ -1771,146 +1751,7 @@ export default function Home() {
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center px-3.5 py-4 sm:py-10 pb-24 md:pb-10">
         {activeTab === "home" ? (
-          /* Home DEX Landing Overview */
-          <div className="w-full max-w-5xl flex flex-col gap-12 py-4">
-            {/* Hero Section */}
-            <div className="text-center flex flex-col items-center gap-4 max-w-3xl mx-auto pt-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#01C38E]/[0.08] border border-[#01C38E]/20 text-[#01C38E] text-xs font-medium">
-                <Sparkles className="h-4 w-4" /> Next-Gen Decentralized Exchange on Base Mainnet
-              </div>
-              <h1 className="text-[40px] sm:text-6xl font-semibold text-white tracking-[-0.035em] leading-[1.05] text-balance">
-                Swap, Provide Liquidity & Build on <span className="bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent">Base L2</span>
-              </h1>
-              <p className="text-base sm:text-lg text-zinc-400 max-w-xl leading-relaxed">
-                Powered by Aerodrome V2 liquidity routing, automated 0.1% protocol fee collection to Treasury, and standard Base Builder Code attribution.
-              </p>
-              
-              <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
-                <button
-                  onClick={() => setActiveTab("swap")}
-                  className="btn-primary px-7 h-12 rounded-full text-sm flex items-center gap-2 cursor-pointer active:scale-[0.98]"
-                >
-                  <ArrowRightLeft className="h-4 w-4" /> Launch Swap
-                </button>
-                <button
-                  onClick={() => setActiveTab("liquidity")}
-                  className="px-7 h-12 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-white font-medium text-sm transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
-                >
-                  <Droplet className="h-4 w-4 text-[#01C38E]" /> Explore Pools
-                </button>
-                <button
-                  onClick={() => setActiveTab("bridge")}
-                  className="px-7 h-12 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-white font-medium text-sm transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
-                >
-                  <Layers className="h-4 w-4 text-[#01C38E]" /> Cross-Chain Bridge
-                </button>
-              </div>
-            </div>
-
-            {/* 4 Protocol Stat Banner Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <TrendingUp className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Pool Liquidity</span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">{formatUsd(totalTvlUsd, { compact: true })}</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Across the {POOLS_LIST.length} pools listed here</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <Zap className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Swap Execution Speed</span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-[#01C38E]">~2 Seconds</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Base block time</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Protocol Fee Rate</span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">0.1% Fee</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Directly to Protocol Treasury</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2.5 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <Bot className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">AI Trading Copilot</span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-white">GM AI v2.0</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Conversational Swaps & Audits</p>
-              </div>
-            </div>
-
-            {/* 3 Core Ecosystem Feature Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
-                <div>
-                  <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
-                    <ArrowRightLeft className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white mb-2">Token Swaps</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                    Trade ETH, USDC, EURC, and WETH with onchain quotes and slippage protection. Direct routing through verified fee smart contract with 0.1% treasury collection.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab("swap")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  Start Swapping <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
-                <div>
-                  <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
-                    <Droplet className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white mb-2">Liquidity Pools</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                    Deposit paired tokens into Aerodrome vAMM & sAMM pools. Track real-time LP token holdings, pool share %, and withdraw liquidity anytime.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab("liquidity")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  Deposit Liquidity <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="card rounded-3xl p-6  flex flex-col justify-between card-hover transition-all">
-                <div>
-                  <div className="w-12 h-12 rounded-2xl bg-[#01C38E]/10 border border-[#01C38E]/20 flex items-center justify-center text-[#01C38E] mb-4">
-                    <Layers className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white mb-2">Cross-Chain Bridge</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                    Bridge assets between Base and Ethereum, Arbitrum, Optimism, Polygon and more, right inside the app.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab("bridge")}
-                  className="w-full py-3 rounded-xl bg-white/5 hover:bg-[#01C38E]/10 text-[#01C38E] font-semibold text-xs border border-white/10 card-hover transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  Bridge Tokens <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
+          <HomeTab setActiveTab={setActiveTab} totalTvlUsd={totalTvlUsd} poolCount={POOLS_LIST.length} />
         ) : activeTab === "swap" ? (
           /* Swap Landing View */
           <div className="w-full max-w-5xl flex flex-col gap-10 py-2">
@@ -1934,6 +1775,8 @@ export default function Home() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Feature Highlights & Stats (5 cols) */}
               <div className="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1">
+                <PriceChart symbol={inputToken.symbol} address={inputToken.address} />
+
                 {/* Feature 1 */}
                 <div className="card rounded-2xl p-5  card-hover transition-all flex items-start gap-4">
                   <div className="p-3 rounded-xl bg-[#01C38E]/10 text-[#01C38E] shrink-0">
@@ -2349,204 +2192,19 @@ export default function Home() {
             </div>
           </div>
         ) : activeTab === "bridge" ? (
-          /* Fee-Earning Bridge View */
-          <div className="w-full max-w-5xl flex flex-col gap-8 py-2">
-            {/* Hero Banner */}
-            <div className="text-center flex flex-col items-center gap-3 max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#01C38E]/10 border border-[#01C38E]/20 text-[#01C38E] text-xs font-semibold">
-                <Layers className="h-3.5 w-3.5" /> Multi-Chain Asset Bridge
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-semibold text-white tracking-[-0.035em]">
-                Bridge To and From Base
-              </h1>
-              <h2 className="text-2xl sm:text-3xl font-medium bg-gradient-to-r from-[#8af5d3] to-[#01C38E] bg-clip-text text-transparent tracking-[-0.025em]">
-                Cross-Chain Liquidity Routing
-              </h2>
-              <p className="text-zinc-400 text-sm sm:text-base mt-1">
-                Move ETH, USDC and other tokens between Base and Ethereum, Arbitrum, Optimism, Polygon and more, without leaving GMDEXAI.
-              </p>
-            </div>
-
-            {/* 4 Overview Bridge Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <Layers className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Supported Networks</span>
-                </div>
-                <div className="text-xl font-semibold text-white">Many Chains</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Pick any supported chain in the bridge</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <Zap className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Avg. Transfer Time</span>
-                </div>
-                <div className="text-xl font-semibold text-white">Varies by Route</div>
-                <p className="text-[11px] text-zinc-500 mt-1">The bridge shows the time before you confirm</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <TrendingUp className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Treasury Fee Share</span>
-                </div>
-                <div className="text-xl font-semibold text-[#01C38E]">0.1% Fee</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Directly paid to protocol treasury</p>
-              </div>
-
-              <div className="card rounded-2xl p-5  group card-hover transition-all">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded-xl bg-[#01C38E]/10 text-[#01C38E]">
-                    <Sparkles className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-zinc-400">Target Chain</span>
-                </div>
-                <div className="text-xl font-semibold text-white">Base Mainnet</div>
-                <p className="text-[11px] text-zinc-500 mt-1">Chain ID: 8453 (Coinbase L2)</p>
-              </div>
-            </div>
-
-            {/* In-app bridge */}
-            <div className="w-full flex flex-col items-center gap-4">
-              <BridgeWidget />
-              <p className="text-[11px] text-zinc-500 text-center max-w-sm">
-                Routes are quoted live by the bridge network. Check the destination chain, token and amount before you confirm in your wallet. Bridge transfers are irreversible once submitted.
-              </p>
-              <a
-                href="https://superbridge.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1.5 transition-colors"
-              >
-                Prefer the native Base bridge? Open Superbridge <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-          </div>
+          <BridgeTab />
         ) : activeTab === "portfolio" ? (
-          /* Portfolio Tab */
-          <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
-            {/* Header / Net Worth Banner */}
-            <div className="bg-gradient-to-r from-[#080d12] via-[#131c31] to-[#080d12] border border-white/[0.08] rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-[#01C38E]/10 rounded-full blur-3xl pointer-events-none" />
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs text-zinc-400 font-semibold uppercase tracking-wider">Total Portfolio Value</span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/30">
-                    {pricesAreLive ? "Live prices" : "Prices unavailable"}
-                  </span>
-                </div>
-                <div className="text-3xl sm:text-4xl font-semibold tracking-tight text-white tracking-tight">
-                  {isConnected ? formatUsd(portfolio.totalUsd) : "$0.00"}
-                </div>
-                <div className="text-xs text-zinc-500 mt-1 font-mono">
-                  {address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "Connect Wallet to View Assets"} • Base Mainnet (8453)
-                </div>
-              </div>
-
-              {!isConnected ? (
-                <button
-                  onClick={() => setShowConnectModal(true)}
-                  className="px-6 py-3 rounded-2xl btn-primary font-semibold text-xs transition-all shadow-none flex items-center gap-2 cursor-pointer"
-                >
-                  <Wallet className="h-4 w-4" /> Connect Wallet
-                </button>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setActiveTab("swap")}
-                    className="px-5 py-2.5 rounded-2xl btn-primary font-semibold text-xs transition-all shadow-none flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ArrowRightLeft className="h-3.5 w-3.5" /> Swap
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Portfolio Insights Card */}
-            <div className="bg-gradient-to-br from-[#01C38E]/10 via-[#0c1322] to-[#080d12] border border-[#01C38E]/30 rounded-3xl p-6 backdrop-blur-2xl shadow-xl flex flex-col gap-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#01C38E]/20 text-[#01C38E]">
-                    <TrendingUp className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-white text-base">Portfolio Insights</h3>
-                    <p className="text-xs text-zinc-400">Your wallet at a glance</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#01C38E]">
-                    <TrendingUp className="h-3.5 w-3.5" /> Yield Opportunity
-                  </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Deploy unpooled USDC/EURC into Aerodrome StableSwap to earn automated 0.1% deposit yield.
-                  </p>
-                </div>
-                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#01C38E]" /> Self-Custody
-                  </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Your tokens stay in your wallet. Nothing moves until you approve a transaction, so review each one before you confirm.
-                  </p>
-                </div>
-                <div className="p-4 rounded-2xl field flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Zap className="h-3.5 w-3.5 text-[#01C38E]" /> Speed &amp; Fees
-                  </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Base confirms blocks in about 2 seconds, and your wallet shows the exact network fee before you confirm.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Token Asset Balances Table */}
-            <div className="card rounded-3xl p-6 backdrop-blur-2xl shadow-xl">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-white text-base">Token Balances</h3>
-                <span className="text-xs text-zinc-500">{allTokens.length} Tokens Tracked</span>
-              </div>
-
-              <div className="space-y-2">
-                {allTokens.map((t) => (
-                  <div key={`port-${t.symbol}`} className="flex items-center justify-between p-3.5 rounded-2xl field hover:border-white/10 transition-all">
-                    <div className="flex items-center gap-3">
-                      <TokenIcon symbol={t.symbol} image={t.image} className="w-8 h-8 rounded-full" />
-                      <div>
-                        <div className="font-semibold text-white text-sm">{t.symbol}</div>
-                        <div className="text-xs text-zinc-500">{t.name}</div>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="font-semibold text-white text-sm">
-                        {isConnected
-                          ? (portfolio.rows.find((r) => r.symbol === t.symbol)?.amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 4 })
-                          : "0"} {t.symbol}
-                      </div>
-                      <div className="text-xs text-zinc-500">
-                        {isConnected ? formatUsd(portfolio.rows.find((r) => r.symbol === t.symbol)?.usd ?? null) : "$0.00"}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {isConnected && <TxHistory records={txRecords} onClear={clearTxRecords} />}
-          </div>
+          <PortfolioTab
+            isConnected={isConnected}
+            address={address}
+            portfolio={portfolio}
+            pricesAreLive={pricesAreLive}
+            allTokens={allTokens}
+            txRecords={txRecords}
+            onClearTx={clearTxRecords}
+            onConnect={() => setShowConnectModal(true)}
+            onGoSwap={() => setActiveTab("swap")}
+          />
         ) : (
           /* Dedicated AI Agent Direct EVM Terminal Screen */
           <AIAgentTerminal />
@@ -2916,7 +2574,7 @@ export default function Home() {
                 onClick={() => {
                   const isMobile = typeof window !== "undefined" && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
                   const isAndroid = typeof window !== "undefined" && /android/i.test(navigator.userAgent);
-                  const hasInjected = typeof window !== "undefined" && typeof (window as any).ethereum !== "undefined";
+                  const hasInjected = typeof window !== "undefined" && typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined";
                   const cbConn = connectors.find(c => c.id.toLowerCase().includes("coinbase") || c.name.toLowerCase().includes("coinbase"));
                   
                   if (cbConn && !isMobile) {
@@ -2960,7 +2618,7 @@ export default function Home() {
                 onClick={() => {
                   const isMobile = typeof window !== "undefined" && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
                   const isAndroid = typeof window !== "undefined" && /android/i.test(navigator.userAgent);
-                  const hasInjected = typeof window !== "undefined" && typeof (window as any).ethereum !== "undefined";
+                  const hasInjected = typeof window !== "undefined" && typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined";
                   const mmConn = connectors.find(c => c.id.toLowerCase().includes("metamask") || c.name.toLowerCase().includes("metamask")) || connectors.find(c => c.id.toLowerCase().includes("injected"));
                   
                   if (isMobile && !hasInjected) {
@@ -2997,7 +2655,7 @@ export default function Home() {
                 onClick={() => {
                   const isMobile = typeof window !== "undefined" && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
                   const isAndroid = typeof window !== "undefined" && /android/i.test(navigator.userAgent);
-                  const hasInjected = typeof window !== "undefined" && (typeof (window as any).ethereum !== "undefined" || typeof (window as any).bitkeep !== "undefined");
+                  const hasInjected = typeof window !== "undefined" && (typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined" || typeof (window as unknown as Record<string, unknown>).bitkeep !== "undefined");
                   const injConn = connectors.find(c => c.id.toLowerCase().includes("injected")) || connectors[0];
                   
                   if (isMobile && !hasInjected) {
@@ -3036,7 +2694,7 @@ export default function Home() {
                 onClick={() => {
                   const isMobile = typeof window !== "undefined" && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
                   const isAndroid = typeof window !== "undefined" && /android/i.test(navigator.userAgent);
-                  const hasInjected = typeof window !== "undefined" && (typeof (window as any).ethereum !== "undefined" || typeof (window as any).trustwallet !== "undefined");
+                  const hasInjected = typeof window !== "undefined" && (typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined" || typeof (window as unknown as Record<string, unknown>).trustwallet !== "undefined");
                   const injConn = connectors.find(c => c.id.toLowerCase().includes("injected")) || connectors[0];
                   
                   if (isMobile && !hasInjected) {
@@ -3072,7 +2730,7 @@ export default function Home() {
                 onClick={() => {
                   const isMobile = typeof window !== "undefined" && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
                   const isAndroid = typeof window !== "undefined" && /android/i.test(navigator.userAgent);
-                  const hasInjected = typeof window !== "undefined" && (typeof (window as any).ethereum !== "undefined" || typeof (window as any).okxwallet !== "undefined");
+                  const hasInjected = typeof window !== "undefined" && (typeof (window as unknown as Record<string, unknown>).ethereum !== "undefined" || typeof (window as unknown as Record<string, unknown>).okxwallet !== "undefined");
                   const injConn = connectors.find(c => c.id.toLowerCase().includes("injected")) || connectors[0];
                   
                   if (isMobile && !hasInjected) {
@@ -3202,7 +2860,13 @@ export default function Home() {
 
       {/* ─── Token Selector & Custom Token Import Modal (Option 3) ─── */}
       {tokenModalTarget !== null && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Select token"
+          onKeyDown={(e) => { if (e.key === "Escape") setTokenModalTarget(null); }}
+        >
           <div className="absolute inset-0 bg-[#03070b]/70 backdrop-blur-sm" onClick={() => setTokenModalTarget(null)} />
           <div className="relative card rounded-[28px] w-full max-w-md p-6 text-white max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
@@ -3217,6 +2881,7 @@ export default function Home() {
               <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
               <input
                 type="text"
+                autoFocus
                 placeholder="Search name, symbol or paste address 0x..."
                 value={tokenSearchQuery}
                 onChange={(e) => setTokenSearchQuery(e.target.value)}
@@ -3253,6 +2918,11 @@ export default function Home() {
                     <span className="text-[10px] bg-[#01C38E]/20 text-[#01C38E] font-semibold px-2 py-0.5 rounded">Custom Token</span>
                   </div>
                   <div className="text-xs text-zinc-400 mt-0.5">{String(customName || "ERC20 Token")} • {Number(customDecimals || 18)} Decimals</div>
+                  <div className="text-[11px] text-amber-300 mt-1">
+                    Anyone can create a token with any name. Check the address on{" "}
+                    <a href={`https://basescan.org/token/${tokenSearchQuery}`} target="_blank" rel="noopener noreferrer" className="underline">Basescan</a>{" "}
+                    before you import it.
+                  </div>
                 </div>
                 <button
                   onClick={() => handleImportToken({
@@ -3277,7 +2947,17 @@ export default function Home() {
                   const q = tokenSearchQuery.toLowerCase();
                   return t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.address.toLowerCase() === q;
                 })
+                .sort((a, b) => {
+                  // Tokens you hold come first, largest value first. Order is unchanged when no wallet is connected.
+                  const rowA = portfolio.rows.find((r) => r.symbol === a.symbol);
+                  const rowB = portfolio.rows.find((r) => r.symbol === b.symbol);
+                  const heldA = rowA && rowA.amount > 0 ? 1 : 0;
+                  const heldB = rowB && rowB.amount > 0 ? 1 : 0;
+                  if (heldA !== heldB) return heldB - heldA;
+                  return (rowB?.usd ?? 0) - (rowA?.usd ?? 0);
+                })
                 .map((t) => {
+                  const held = portfolio.rows.find((r) => r.symbol === t.symbol);
                   const isCustom = customTokens.some(ct => ct.address.toLowerCase() === t.address.toLowerCase());
                   return (
                     <div
@@ -3303,6 +2983,13 @@ export default function Home() {
                           <p className="text-xs text-zinc-500">{t.name}</p>
                         </div>
                       </button>
+
+                      {isConnected && held && held.amount > 0 && (
+                        <div className="text-right mr-2">
+                          <div className="text-sm font-medium text-white">{held.amount.toLocaleString(undefined, { maximumFractionDigits: 4 })}</div>
+                          {held.usd !== null && <div className="text-xs text-zinc-500">{formatUsd(held.usd)}</div>}
+                        </div>
+                      )}
 
                       {isCustom && (
                         <button
