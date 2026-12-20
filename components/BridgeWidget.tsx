@@ -6,6 +6,10 @@ import { LiFiWidget, type WidgetConfig } from "@lifi/widget";
 const BASE_CHAIN_ID = 8453;
 const ETHEREUM_CHAIN_ID = 1;
 
+// The route service also lists test networks. This app is mainnet only, so hide them.
+// Sepolia (Ethereum, OP, Arbitrum, Base) and Arc Testnet.
+const TESTNET_CHAIN_IDS = [11155111, 11155420, 421614, 84532, 5042002];
+
 export default function BridgeWidget() {
   const config = useMemo<WidgetConfig>(() => {
     return {
@@ -13,6 +17,7 @@ export default function BridgeWidget() {
       // The app's own wallet setup only knows Base, so switching to another chain fails with
       // "Chain not configured". The bridge manages its own wallet connection with every chain.
       walletConfig: { forceInternalWalletManagement: true },
+      chains: { deny: TESTNET_CHAIN_IDS },
       variant: "compact",
       appearance: "dark",
       // Default route: Ethereum to Base. Users can flip direction or pick any chain in the widget.
