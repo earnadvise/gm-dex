@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAccount, useConnect, useDisconnect, useSendTransaction, useReadContract, useWriteContract, useSwitchChain, useBalance, usePublicClient } from "wagmi";
-import { encodeFunctionData, Hex, maxUint256 } from "viem";
+import { encodeFunctionData, Hex } from "viem";
 import { appendBuilderCode, BUILDER_CODE } from "@/lib/builderCode";
 import { SUPPORTED_TOKENS, type Token } from "@/lib/tokens";
 import { TokenIcon } from "@/components/TokenIcon";
@@ -1440,7 +1440,8 @@ export default function Home() {
         address: poolAddress as `0x${string}`,
         abi: ERC20_ABI,
         functionName: "approve",
-        args: [AERO_ROUTER, maxUint256],
+        // Approve only the LP amount being withdrawn, not unlimited spending.
+        args: [AERO_ROUTER, removeLpWei],
       });
       if (publicClient && approveHash) {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
@@ -1533,7 +1534,8 @@ export default function Home() {
         address: poolTokenA.address as `0x${string}`,
         abi: ERC20_ABI,
         functionName: "approve",
-        args: [GM_DEX_LIQUIDITY, maxUint256],
+        // Approve only the amount being deposited, not unlimited spending.
+        args: [GM_DEX_LIQUIDITY, poolAmountAWei],
       });
       if (publicClient && approveHash) {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
@@ -1554,7 +1556,8 @@ export default function Home() {
         address: poolTokenB.address as `0x${string}`,
         abi: ERC20_ABI,
         functionName: "approve",
-        args: [GM_DEX_LIQUIDITY, maxUint256],
+        // Approve only the amount being deposited, not unlimited spending.
+        args: [GM_DEX_LIQUIDITY, poolAmountBWei],
       });
       if (publicClient && approveHash) {
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
