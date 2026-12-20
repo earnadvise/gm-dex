@@ -1003,7 +1003,8 @@ export default function Home() {
         address: inputToken.address as `0x${string}`,
         abi: ERC20_ABI,
         functionName: "approve",
-        args: [targetRouter, maxUint256],
+        // Approve only the amount for this swap, not unlimited spending.
+        args: [targetRouter, amountWei],
       });
 
       if (publicClient && approveHash) {
@@ -2016,7 +2017,7 @@ export default function Home() {
                         disabled={isApproving}
                         className="w-full btn-primary h-14 rounded-2xl text-[15px] flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                       >
-                        {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving...</> : `Approve ${inputToken.symbol}`}
+                        {isApproving ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving...</> : `Approve ${amount} ${inputToken.symbol}`}
                       </button>
                     ) : (
                       <button

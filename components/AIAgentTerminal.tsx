@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAccount, useSendTransaction, useWriteContract, useBalance, usePublicClient } from "wagmi";
-import { encodeFunctionData, Hex, maxUint256 } from "viem";
+import { encodeFunctionData, Hex } from "viem";
 import { appendBuilderCode } from "@/lib/builderCode";
 import { SUPPORTED_TOKENS, Token } from "@/lib/tokens";
 import { TokenIcon } from "@/components/TokenIcon";
@@ -367,7 +367,8 @@ export function AIAgentTerminal() {
             address: inputToken.address as `0x${string}`,
             abi: ERC20_ABI,
             functionName: "approve",
-            args: [targetRouter, maxUint256],
+            // Approve only the amount for this swap, not unlimited spending.
+            args: [targetRouter, amountWei],
           });
 
           if (publicClient && approveHash) {
