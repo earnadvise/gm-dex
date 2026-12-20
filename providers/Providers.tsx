@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ComponentProps, ReactNode, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { OnchainKitProvider } from "@coinbase/onchainkit";
@@ -26,7 +26,7 @@ function OnchainKitWrapper({ children }: { children: ReactNode }) {
   return (
     <OnchainKitProvider
       apiKey={cdpApiKey || ""}
-      chain={activeChain as any}
+      chain={activeChain as unknown as ComponentProps<typeof OnchainKitProvider>["chain"]}
       config={{
         appearance: {
           name: "GM DEX",
